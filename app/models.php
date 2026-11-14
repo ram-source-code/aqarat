@@ -68,6 +68,104 @@ function fts_query(string $q): string
     return implode(' ', array_map(static fn($t) => '"' . str_replace('"', '""', $t) . '"*', $terms));
 }
 
+/** Fold the spelling differences people type between Kurdish, Arabic and keyboards (ك/ک, ي/ی, ة/ە, أ/ا …). */
+function fold_text(string $s): string
+{
+    $s = mb_strtolower(trim($s));
+    return strtr($s, ['أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ك' => 'ک', 'ي' => 'ی', 'ى' => 'ی', 'ة' => 'ه', 'ە' => 'ه', "\u{200C}" => '', 'ـ' => '']);
+}
+
+/**
+ * Words people type that mean a filter, in Kurdish, Arabic and English: "villa erbil", "شوقە بۆ کرێ لە سلێمانی",
+ * "فيلا للبيع". Returns [folded word => [filter, value]]; cities map to their id.
+ */
+function search_vocabulary(): array
+{
+    static $v = null;
+    if ($v !== null) {
+        return $v;
+    }
+    $v = [];
+    $add = static function (string $word, string $k, string|int $val) use (&$v): void {
+        $w = fold_text($word);
+        if ($w !== '') {
+            $v[$w] = [$k, $val];
+            if (str_starts_with($w, 'ال') && mb_strlen($w) > 4) {
+                $v[mb_substr($w, 2)] = [$k, $val];        // Arabic "the": الفيلا = فيلا
+            } else {
+                $v['ال' . $w] ??= [$k, $val];
+            }
+        }
+    };
+    foreach (['ckb', 'ar', 'en'] as $l) {
+        $strings = require __DIR__ . "/lang/{$l}.php";
+        foreach (PROPERTY_TYPES as $tp) {
+            if (isset($strings['type_' . $tp]) && !str_contains($strings['type_' . $tp], ' ')) {
+                $add($strings['type_' . $tp], 'type', $tp);
+            }
+        }
+    }
+    $more = [
+        'type' => [
+            'house' => ['houses', 'home', 'homes', 'بیت', 'بيوت', 'منزل', 'خانووبەرە'],
+            'apartment' => ['apartments', 'flat', 'flats', 'شقق', 'شوقەکان', 'شوقه'],
+            'villa' => ['villas', 'فلل', 'ڤیلا', 'ڤێلاکان'],
+            'land' => ['lands', 'plot', 'plots', 'أراضي', 'اراضي', 'قطعة', 'زەویەکان'],
+            'shop' => ['shops', 'store', 'stores', 'محلات', 'دووکان', 'دوکانەکان'],
+            'office' => ['offices', 'مكاتب', 'ئۆفیسەکان'],
+            'building' => ['buildings', 'عمارة', 'بناية', 'باڵەخانەکان'],
+        ],
+        'purpose' => [
+            'sale' => ['sale', 'buy', 'sell', 'selling', 'فرۆشتن', 'فرۆش', 'کڕین', 'بیع', 'للبيع', 'شراء'],
+            'rent' => ['rent', 'rental', 'lease', 'کرێ', 'بەکرێ', 'کرێی', 'ایجار', 'إيجار', 'للإيجار', 'للايجار'],
+        ],
+    ];
+    foreach ($more as $k => $vals) {
+        foreach ($vals as $val => $words) {
+            foreach ($words as $w) {
+                $add($w, $k, $val);
+            }
+        }
+    }
+    $aliases = ['erbil' => ['arbil', 'irbil', 'hawler', 'hewler', 'hewlêr', 'هەولیر'], 'sulaymaniyah' => ['sulaimani', 'sulaimaniya', 'sulaymaniya', 'slemani', 'slimani', 'suli', 'سلیمانی'],
+                'duhok' => ['dohuk', 'dahuk', 'دهوک'], 'halabja' => ['helebce', 'halabcha'], 'kirkuk' => ['kerkuk']];
+    foreach (cities() as $c) {
+        foreach ([$c['name_ku'], $c['name_ar'], $c['name_en'], $c['slug']] as $name) {
+            if ($name !== '' && !str_contains(trim($name), ' ')) {
+                $add($name, 'place', (int) $c['id']);
+            }
+        }
+        foreach ($aliases[$c['slug']] ?? [] as $a) {
+            $add($a, 'place', (int) $c['id']);
+        }
+    }
+    return $v;
+}
+
+/** Pull filters out of typed words; the words that aren't filters stay as the text search. */
+function smart_query(string $q): array
+{
+    $out = ['type' => '', 'purpose' => '', 'place' => null, 'rest' => $q];
+    $voc = search_vocabulary();
+    $skip = ['for', 'in', 'at', 'the', 'a', 'بۆ', 'لە', 'له', 'في', 'فی', 'ب', 'من'];
+    $rest = [];
+    $found = false;
+    foreach (preg_split('/[\s,،]+/u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $word) {
+        $w = fold_text($word);
+        if (isset($voc[$w]) && ($voc[$w][0] === 'place' ? $out['place'] === null : $out[$voc[$w][0]] === '')) {
+            [$k, $val] = $voc[$w];
+            $out[$k] = $val;
+            $found = true;
+        } else {
+            $rest[] = $word;
+        }
+    }
+    if ($found) {
+        $out['rest'] = implode(' ', array_filter($rest, static fn($w) => !in_array(fold_text($w), $skip, true)));
+    }
+    return $out;
+}
+
 /**
  * Parse + whitelist search filters from the query string.
  */
@@ -94,6 +192,17 @@ function search_filters(array $src): array
     ];
     // Places come in two steps: a main city (which covers its towns) and, optionally, one place inside it —
     // the city itself or one of its towns. Old links that put a town in "city" mean just that town.
+    // Typed words that mean a filter become that filter: "villa erbil" = type villa in Erbil (and its towns).
+    if ($f['q'] !== '') {
+        $sq = smart_query($f['q']);
+        $f['type'] = $f['type'] ?: $sq['type'];
+        $f['purpose'] = $f['purpose'] ?: $sq['purpose'];
+        if ($sq['place'] !== null && empty($src['city']) && empty($src['town']) && empty($src['place'])) {
+            $pl = city_by_id($sq['place']);
+            $pl && $pl['parent_id'] === null ? $f['city'] = (int) $pl['id'] : $f['town'] = (int) $sq['place'];
+        }
+        $f['q'] = $sq['rest'];
+    }
     if (preg_match('/^([ct])(\d{1,9})$/', (string) ($src['place'] ?? ''), $m)) {      // the one-list picker
         $m[1] === 'c' ? $f['city'] = (int) $m[2] : $f['town'] = (int) $m[2];
     }

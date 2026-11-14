@@ -317,5 +317,14 @@ r = reg.post(B + '/register', data={'_csrf': tok(page), '_ft': re.search(r'name=
          'role': 'user', 'password': 'ئاسۆ', 'password_confirm': 'ئاسۆ'})
 ok('At least 8 characters' in r.text, 'a 4-letter Kurdish password is refused (letters, not bytes, are counted)')
 
+# ── Typed words that mean filters: "villa erbil", Kurdish and Arabic phrases
+for q, want in [('villa erbil', {'type': 'villa', 'city': ids['erbil']}), ('شوقە بۆ کرێ لە سلێمانی', {'type': 'apartment', 'purpose': 'rent'}),
+                ('فيلا للبيع في أربيل', {'type': 'villa', 'purpose': 'sale', 'city': ids['erbil']}), ('hawler', {'city': ids['erbil']})]:
+    f = php("echo json_encode(search_filters(['q' => " + json.dumps(q, ensure_ascii=False) + "]));")
+    ok(all(f[k] == v for k, v in want.items()) and f['q'] == '', f'"{q}" is read as filters ({ {k: f[k] for k in ("type", "purpose", "city")} })')
+n_q = int(re.search(r'([\d,]+) results?', sess().get(B + '/properties?q=villa+erbil&lang=en').text).group(1).replace(',', ''))
+n_f = int(re.search(r'([\d,]+) results?', sess().get(B + f"/properties?type=villa&city={ids['erbil']}&lang=en").text).group(1).replace(',', ''))
+ok(n_q == n_f and n_q > 0, f'searching "villa erbil" finds the villas in Erbil ({n_q})')
+
 print(f'\n{fails} failure(s)')
 sys.exit(1 if fails else 0)

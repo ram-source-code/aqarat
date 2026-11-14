@@ -39,7 +39,7 @@ return [
     'purpose' => 'Purpose',
     'all' => 'All',
     'keyword' => 'Keyword',
-    'keyword_ph' => 'District, street, description…',
+    'keyword_ph' => 'e.g. villa in Erbil, Dream City…',
     'city' => 'City',
     'all_cities' => 'All cities',
     'welcome_home' => 'Welcome home',
