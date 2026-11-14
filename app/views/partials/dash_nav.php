@@ -2,7 +2,7 @@
 $active = $active ?? '';
 $a = static fn(string $k) => $active === $k ? ' aria-current="page"' : '';
 $isAdmin = is_admin();
-$canPost = can_post_listings(current_user());
+$canPost = can_prepare_listings(current_user());
 ?>
 <nav class="dash-nav" aria-label="<?= e(t('dashboard_nav')) ?>">
     <ul>

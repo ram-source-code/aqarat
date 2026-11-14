@@ -1371,3 +1371,19 @@ dialog:modal { overscroll-behavior: contain; }
 }
 :root[data-theme="dark"] .art-wash-light { display: none; }
 :root[data-theme="dark"] .art-wash-dark { display: inline; }
+/* The waiting list, from the office's side: what is ready, what is left (each item one tap away) */
+.waiting-panel .ready-head { display: grid; gap: 6px; }
+.waiting-panel progress { inline-size: 100%; block-size: 8px; accent-color: var(--brand); }
+.ready-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; }
+.ready-list li { display: flex; align-items: center; gap: 10px; min-block-size: 44px; border-block-end: 1px solid var(--border); }
+.ready-list li:last-child { border-block-end: 0; }
+.ready-list svg { inline-size: 20px; block-size: 20px; flex: none; color: var(--text-muted); }
+.ready-list li.is-done svg { color: var(--success); }
+.ready-list li.is-done span { color: var(--text-muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text-muted) 50%, transparent); }
+.ready-list a { font-weight: 600; }
+.ready-score { font-variant-numeric: tabular-nums; }
+/* Admin using the site as an office: impossible to miss, one tap back */
+.acting-bar { background: var(--accent-soft); border-block-end: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); color: var(--text); }
+.acting-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-block: 8px; }
+.acting-inner p { margin: 0; font-weight: 600; }
+.waiting-line { margin-block: 6px; }

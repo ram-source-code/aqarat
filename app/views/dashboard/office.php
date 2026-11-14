@@ -13,10 +13,32 @@
             $waText = t($state === 'pending' ? 'admin_wa_message' : 'admin_wa_renew', ['office' => $o['name'], 'id' => $o['id']]);
             $waBtn = $adminWa ? '<a class="btn btn-whatsapp" href="' . e(whatsapp_url($adminWa, $waText)) . '" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-whatsapp"></use></svg>' . e(t('contact_admin_whatsapp')) . '</a>' : '';
         ?>
-            <?php if ($state !== 'active'): ?>
+            <?php if ($state === 'pending'):
+                $ready = office_readiness($o);
+                $doneN = count(array_filter($ready, static fn($r) => $r[1])); ?>
+                <section class="panel stack waiting-panel" id="activate" aria-labelledby="act-h">
+                    <h2 id="act-h" class="panel-title"><svg class="inline-icon" aria-hidden="true"><use href="#i-clock"></use></svg> <?= e(t('office_pending_title')) ?></h2>
+                    <p><?= e(t('office_pending_desc')) ?></p>
+                    <div class="ready-head">
+                        <strong><?= e(t('ready_progress', ['done' => $doneN, 'total' => count($ready)])) ?></strong>
+                        <progress max="<?= count($ready) ?>" value="<?= $doneN ?>" aria-label="<?= e(t('ready_progress', ['done' => $doneN, 'total' => count($ready)])) ?>"></progress>
+                    </div>
+                    <ul class="ready-list">
+                        <?php foreach ($ready as [$key, $ok, $href, $label]): ?>
+                            <li class="<?= $ok ? 'is-done' : '' ?>">
+                                <svg aria-hidden="true"><use href="#i-<?= $ok ? 'check' : 'plus' ?>"></use></svg>
+                                <?php if ($ok): ?><span><?= e($label) ?></span><span class="visually-hidden"> — <?= e(t('done')) ?></span>
+                                <?php else: ?><a href="<?= e($href) ?>"><?= e($label) ?></a><?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <p class="muted small"><?= e(t('waiting_prepared_note', ['n' => WAITING_PREPARE_LIMIT])) ?></p>
+                    <?php if ($waBtn): ?><p><?= $waBtn ?></p><?php endif; ?>
+                </section>
+            <?php elseif ($state !== 'active'): ?>
                 <section class="panel stack" id="activate" aria-labelledby="act-h">
-                    <h2 id="act-h" class="panel-title"><?= e($state === 'expired' ? t('office_expired_title') : t('office_pending_title')) ?></h2>
-                    <p><?= e($state === 'expired' ? t('office_expired_desc', ['date' => (string) $until]) : t('office_pending_desc')) ?></p>
+                    <h2 id="act-h" class="panel-title"><?= e(t('office_expired_title')) ?></h2>
+                    <p><?= e(t('office_expired_desc', ['date' => (string) $until])) ?></p>
                     <?php if ($waBtn): ?><p><?= $waBtn ?></p><?php endif; ?>
                 </section>
             <?php elseif ($soon): ?>

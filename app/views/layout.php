@@ -145,7 +145,7 @@ $useMap = $useMap ?? false;
             <a class="icon-link" href="<?= e(url('notifications')) ?>"<?= $navActive('/notifications') ?> aria-label="<?= e(t('notifications')) ?>">
                 <svg aria-hidden="true"><use href="#i-bell"></use></svg>
             </a>
-            <?php $canPost = can_post_listings($user); ?>
+            <?php $canPost = can_prepare_listings($user); ?>
             <?php if ($user): ?>
                 <?php if ($canPost): ?>
                 <a class="btn btn-primary btn-sm hide-sm" href="<?= e(url('dashboard/properties/new')) ?>">
@@ -207,6 +207,14 @@ $useMap = $useMap ?? false;
 </div>
 <?php endif; ?>
 
+<?php if (!empty($_SESSION['_acting_admin'])): ?>
+    <div class="acting-bar" role="status">
+        <div class="container acting-inner">
+            <p><svg class="inline-icon" aria-hidden="true"><use href="#i-key"></use></svg> <?= e(t('acting_as', ['office' => current_user()['name'] ?? ''])) ?></p>
+            <form method="post" action="<?= e(url('act-as/return')) ?>"><?= csrf_field() ?><button class="btn btn-sm btn-primary" type="submit"><?= e(t('back_to_admin')) ?></button></form>
+        </div>
+    </div>
+<?php endif; ?>
 <main id="main" tabindex="-1">
     <?= $content ?>
 </main>

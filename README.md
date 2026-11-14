@@ -13,8 +13,19 @@ follows offices and contacts them.
   optional email, plan and amount, *I visited this office*. It is active at once; you get a **temporary password** to
   read out, or **Send on WhatsApp**. The office signs in with its **phone number** and must choose its own password
   first. Forgot it? **New password** on the office's row makes a new temporary one.
-- **Anyone can sign up** (later, when people find you on their own). Offices register and wait for activation; you
-  get a push notification and a red count. After they pay: pick the plan, tap **Activate**, then **Send on WhatsApp**.
+- **Sign-up with a waiting list** (the default). Offices register themselves and land on the **waiting list**. Every
+  office is still opened by you, but they do the setup while they wait.
+  - **What the office sees:** a short checklist (phone or WhatsApp, city, logo, a few words about the office, a first
+    listing), with every item one tap away. They can **prepare up to 20 listings**, which stay hidden and show
+    "Prepared". A WhatsApp button reaches you.
+  - **What you see:** a push notification and a red count. Each waiting office's row shows how ready it is
+    ("3 of 5 ready · missing: logo"), when it signed up, its prepared listings (one tap to review them), and
+    WhatsApp. Prepared listings never clutter your review queue.
+  - **When they pay:** pick the plan and tap **Activate**. Everything they prepared goes live at that moment, and
+    their phone gets an "approved" notification. Then **Send on WhatsApp** as usual.
+  - **Sign in as this office:** finish or fix anything for them. A banner on every page shows whose account you are
+    in, with one tap **Back to admin**. Their password, two-step login and the admin area are blocked meanwhile, and
+    both steps are written to the admin log.
 
 Either way: renewing early adds to the current end date; offices ending within 7 days are listed first with
 **Remind on WhatsApp**; when a plan ends the office can't post or notify followers until you activate it again (its

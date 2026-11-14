@@ -810,6 +810,35 @@ function office_state(?array $u): string
     return $cache[$u['id']];
 }
 
+/** How many listings an office on the waiting list may prepare before it is approved. */
+const WAITING_PREPARE_LIMIT = 20;
+/** SQL: this listing (alias p) belongs to an office still on the waiting list — prepared, not for review yet. */
+const WAITING_OFFICE_SQL = 'EXISTS (SELECT 1 FROM offices wo WHERE wo.user_id = p.user_id AND wo.activated_at IS NULL)';
+
+/**
+ * What an office still needs before it is ready to go live: [key, done, link, label]. Used on the office's own
+ * dashboard (a checklist while it waits) and on the admin's waiting list (how ready each office is).
+ */
+function office_readiness(array $o): array
+{
+    $n = db()->prepare("SELECT COUNT(*) FROM properties WHERE user_id = ? AND status != 'rejected'");
+    $n->execute([(int) $o['user_id']]);
+    $dash = url('dashboard/office');
+    return [
+        ['contact', ($o['phone'] ?? '') !== '' || ($o['whatsapp'] ?? '') !== '', $dash . '#phone', t('ready_contact')],
+        ['city', !empty($o['city_id']), $dash . '#city_id', t('ready_city')],
+        ['logo', !empty($o['logo']), $dash . '#logo', t('ready_logo')],
+        ['about', mb_strlen(trim((string) ($o['about'] ?? ''))) >= 20, $dash . '#about', t('ready_about')],
+        ['listing', (int) $n->fetchColumn() > 0, url('dashboard/properties/new'), t('ready_listing')],
+    ];
+}
+
+/** Active offices post; offices on the waiting list prepare listings that go live when they are approved. */
+function can_prepare_listings(?array $u): bool
+{
+    return in_array(office_state($u), ['active', 'pending'], true);
+}
+
 function can_post_listings(?array $u): bool
 {
     return office_state($u) === 'active';

@@ -326,5 +326,20 @@ n_q = int(re.search(r'([\d,]+) results?', sess().get(B + '/properties?q=villa+er
 n_f = int(re.search(r'([\d,]+) results?', sess().get(B + f"/properties?type=villa&city={ids['erbil']}&lang=en").text).group(1).replace(',', ''))
 ok(n_q == n_f and n_q > 0, f'searching "villa erbil" finds the villas in Erbil ({n_q})')
 
+# ── The admin uses the site as an office (to set it up or fix something), then goes back
+act = sess(); login(act, 'admin@aqarat.local', ADMIN_PW)
+ap = act.get(B + '/admin/offices').text
+r = act.post(B + f"/admin/offices/{office['oid']}/act-as", data={'_csrf': tok(ap)})
+ok(r.url.endswith('/dashboard/office') and 'acting-bar' in r.text and 'Back to admin' in r.text, 'admin signed in as the office, with a banner and a way back')
+r = act.get(B + '/dashboard/password')
+ok(r.url.endswith('/dashboard/office') and 'Back to admin' in r.text, "the office's password stays out of reach while acting")
+ok(act.get(B + '/admin').url.endswith('/dashboard/office'), 'the admin area is closed while acting as an office')
+r = act.post(B + '/logout', data={'_csrf': meta_tok(r.text)})
+ok('acting-bar' in r.text, '"log out" while acting keeps the session (use Back to admin)')
+r = act.post(B + '/act-as/return', data={'_csrf': meta_tok(r.text)})
+ok(r.url.endswith('/admin/offices') and 'acting-bar' not in r.text, 'back to admin in one tap')
+log = php("echo json_encode(db()->query(\"SELECT GROUP_CONCAT(action) FROM (SELECT action FROM admin_log ORDER BY id DESC LIMIT 2)\")->fetchColumn());")
+ok('office.act_as' in log and 'office.act_as_end' in log, f'both steps are in the admin log ({log})')
+
 print(f'\n{fails} failure(s)')
 sys.exit(1 if fails else 0)

@@ -91,15 +91,24 @@ r = o.post(B + '/dashboard/office', data={'_csrf': t, 'name': 'Test Realty', 'ab
 ok('/uploads/' in r.text and '.webp' in r.text, 'office logo uploaded as WebP')
 office_id = re.search(r'/office/(\d+)"', r.text).group(1)
 
-# ── Activation: an office posts only after the admin activates it (one tap, after payment)
+# ── Waiting list: a new office gets ready (checklist) and prepares listings that stay hidden until approved
+d = o.get(B + '/dashboard/office').text
+ok('waiting-panel' in d and 'ready-list' in d and 'name="code"' not in d, 'new office is on the waiting list with a setup checklist, nothing to type')
 r = o.get(B + '/dashboard/properties/new')
-ok(r.url.endswith('/dashboard/office') and 'Waiting for activation' in r.text and 'name="code"' not in r.text, 'new office is pending: no posting, nothing to type')
+ok(r.url.endswith('/dashboard/properties/new'), 'a waiting office can prepare a listing')
+r = o.post(B + '/dashboard/properties', data={'_csrf': meta_tok(r.text), 'title': 'Prepared house in Ankawa', 'description': 'Ready before approval.', 'purpose': 'sale',
+           'type': 'house', 'price': '150000', 'currency': 'USD', 'city_id': '1', 'area': '200', 'bedrooms': '3', 'bathrooms': '2'})
+prepared_id = re.search(r'/dashboard/properties/(\d+)/edit', r.url).group(1)
+ok('Prepared' in o.get(B + '/dashboard').text and anon.get(B + '/property/' + prepared_id).status_code == 404, 'prepared listing is hidden and marked "Prepared"')
 ok(anon.get(B + '/office/' + office_id).status_code == 404 and 'Test Realty' not in anon.get(B + '/offices').text, 'pending office hidden from the public')
 adm = sess(); login(adm, 'admin@aqarat.local', ADMIN_PW)
 ap = adm.get(B + '/admin/offices').text
 ok(ap.index('Test Realty') < ap.index('status-published'), 'waiting offices listed first')
 ok('count-badge' in ap, 'admin nav shows waiting count')
+ok('of 5 ready' in ap and 'Sign in as this office' in ap and '1 prepared listings' in ap, 'waiting list shows readiness, prepared listings and "sign in as"')
+ok('Prepared house in Ankawa' not in adm.get(B + '/admin/properties?status=pending').text, 'prepared listings stay out of the review queue')
 r = admin_activate(adm, office_id, '3')
+ok('1 prepared listings are now live' in r.text and anon.get(B + '/property/' + prepared_id, allow_redirects=True).status_code == 200, 'approving publishes what the office prepared')
 wa = _html.unescape(r.text.split('wa.me/9647501234567?text=', 1)[-1].split('"', 1)[0]) if 'wa.me/9647501234567?text=' in r.text else ''
 ok('is now active' in r.text and 'Test%20Realty' in wa and '%2Fdashboard%2Fproperties%2Fnew' in wa, 'one tap activates + ready WhatsApp message to the office')
 ok(o.get(B + '/dashboard/properties/new').url.endswith('/dashboard/properties/new') and 'Active until' in o.get(B + '/dashboard/office').text, 'office can post right away (3-month plan)')
@@ -109,7 +118,7 @@ after = re.search(r'Active until (\d{4}-\d{2}-\d{2})', o.get(B + '/dashboard/off
 ok(after > before, 'early renewal extends from the current end date')
 page = adm.get(B + '/admin/offices').text
 adm.post(B + f'/admin/offices/{office_id}/deactivate', data={'_csrf': tok(page)})
-ok(o.get(B + '/dashboard/properties/new').url.endswith('/dashboard/office'), 'deactivate stops posting at once')
+ok('waiting-panel' in o.get(B + '/dashboard/office').text, 'deactivate takes the office off the site at once (back to the waiting list)')
 admin_activate(adm, office_id, '3')
 ok(anon.get(B + '/office/' + office_id).status_code == 200, 'active office is public')
 
@@ -193,7 +202,7 @@ ok(other.post(B + '/dashboard/notifications', data={'_csrf': meta_tok(r.text), '
 r = other.get(B + '/dashboard/office')
 r = other.post(B + '/dashboard/office', data={'_csrf': tok(r.text), 'name': 'Other Realty', 'about': '', 'phone': '', 'whatsapp': '', 'address': '', 'city_id': '1'})
 other_office = re.search(r'/office/(\d+)"', r.text).group(1)
-ok('Other Realty' in r.text and other.get(B + '/dashboard/properties/new').url.endswith('/dashboard/office'), 'individual opened an office: pending until activated')
+ok('Other Realty' in r.text and 'waiting-panel' in other.get(B + '/dashboard/office').text, 'individual opened an office: on the waiting list until approved')
 admin_activate(adm, other_office, '0')
 ok(other.get(B + '/dashboard/properties/new').url.endswith('/dashboard/properties/new') and 'Active until' not in other.get(B + '/dashboard/office').text, 'activated with no end date: may post')
 ok(other.get(B + f'/dashboard/properties/{pid}/edit').status_code == 404, 'IDOR: cannot edit another office listing')
