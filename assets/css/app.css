@@ -82,14 +82,14 @@
     font-style: normal;
     font-weight: 100 900;
     font-display: swap;
-    src: url("../fonts/noto-kufi-arabic-wght.woff2") format("woff2-variations"), url("../fonts/noto-kufi-arabic-wght.woff2") format("woff2");
+    src: url("../fonts/noto-kufi-arabic-wght.woff2?v=fb35e103") format("woff2-variations"), url("../fonts/noto-kufi-arabic-wght.woff2?v=fb35e103") format("woff2");
 }
 @font-face {
     font-family: "Noto Naskh Arabic";
     font-style: normal;
     font-weight: 400 700;
     font-display: swap;
-    src: url("../fonts/noto-naskh-arabic-wght.woff2") format("woff2-variations"), url("../fonts/noto-naskh-arabic-wght.woff2") format("woff2");
+    src: url("../fonts/noto-naskh-arabic-wght.woff2?v=4b364bf3") format("woff2-variations"), url("../fonts/noto-naskh-arabic-wght.woff2?v=4b364bf3") format("woff2");
 }
 
 /* ---------- Reset / base ---------- */
@@ -335,7 +335,7 @@ input:user-invalid:focus-visible, [aria-invalid="true"]:focus-visible { box-shad
     content: ""; display: inline-block; flex: none; inline-size: 1em; block-size: 1em; background: currentColor;
     mask: var(--_icon) center / contain no-repeat;
 }
-.field-error::before { --_icon: url("../icons/alert.svg"); }
+.field-error::before { --_icon: url("../icons/alert.svg?v=fe22eb74"); }
 .hint { color: var(--text-muted); font-size: 0.85rem; }
 [dir="rtl"] input[dir="ltr"] { text-align: right; }
 [dir="rtl"] input[dir="ltr"]::placeholder { text-align: right; }
@@ -478,7 +478,7 @@ fieldset.segmented-full { display: grid; } /* legend inside grid */
 
 /* ---------- Property page ---------- */
 .breadcrumbs ol { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 20px 0 8px; font-size: 0.875rem; color: var(--text-muted); }
-.breadcrumbs li + li::before { --_icon: url("../icons/chevron.svg"); margin-inline-end: 6px; vertical-align: -0.12em; inline-size: 0.85em; block-size: 0.85em; }
+.breadcrumbs li + li::before { --_icon: url("../icons/chevron.svg?v=0c7e150c"); margin-inline-end: 6px; vertical-align: -0.12em; inline-size: 0.85em; block-size: 0.85em; }
 .breadcrumbs a { color: var(--text-muted); }
 .property-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; padding-block: 8px 20px; }
 .property-title { font-size: clamp(1.5rem, 3.2vw, 2.1rem); margin-block-end: 6px; }
@@ -646,7 +646,7 @@ dialog:modal { overscroll-behavior: contain; }
 .chip-check input { position: absolute; opacity: 0; inset: 0; margin: 0; inline-size: 100%; block-size: 100%; cursor: pointer; }
 .chip-check span { display: inline-flex; align-items: center; min-block-size: 40px; padding: 6px 14px; border: 1px solid var(--border); border-radius: var(--radius); font-size: 0.9rem; background: var(--surface); }
 .chip-check input:checked + span { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-strong); font-weight: 600; }
-.chip-check input:checked + span::before { --_icon: url("../icons/check.svg"); margin-inline-end: 6px; }
+.chip-check input:checked + span::before { --_icon: url("../icons/check.svg?v=0075af86"); margin-inline-end: 6px; }
 .chip-check input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 .dropzone {
@@ -1331,12 +1331,12 @@ dialog:modal { overscroll-behavior: contain; }
 .empty-state .art-spot { inline-size: 150px; block-size: auto; aspect-ratio: 160 / 100; opacity: 1; }
 .error-page .art-spot { inline-size: 180px; block-size: auto; aspect-ratio: 160 / 100; margin-inline: auto; }
 /* City names get a hand-drawn saffron underline instead of a ruled one */
-.hero-cities a { box-shadow: none !important; background: url("../img/underline.svg") no-repeat 50% 100% / 0 10px; transition: background-size .25s var(--ease-out); }
+.hero-cities a { box-shadow: none !important; background: url("../img/underline.svg?v=77e9510e") no-repeat 50% 100% / 0 10px; transition: background-size .25s var(--ease-out); }
 .hero-cities a:hover, .hero-cities a:focus-visible { background-size: 100% 10px; }
 @media (prefers-reduced-motion: reduce) { .hero-cities a { transition: none; } }
 /* Woven band above the footer — Kurdish kilim motifs, drawn by hand */
 .site-footer { border-block-start: 0 !important; padding-block-start: 0 !important; }
-.site-footer::before { content: ""; display: block; block-size: 24px; background: url("../img/kilim.svg") repeat-x 0 50% / auto 24px; margin-block-end: 36px; }
+.site-footer::before { content: ""; display: block; block-size: 24px; background: url("../img/kilim.svg?v=9ea66e6f") repeat-x 0 50% / auto 24px; margin-block-end: 36px; }
 /* No photo yet: the drawn house with its sale board, not a generic image icon */
 .card-media-empty .art-spot { inline-size: min(62%, 220px); block-size: auto; aspect-ratio: 160 / 100; opacity: 1; }
 .gallery-empty .art-spot { inline-size: min(46%, 260px); block-size: auto; aspect-ratio: 160 / 100; }
@@ -1352,16 +1352,16 @@ dialog:modal { overscroll-behavior: contain; }
 /* ---------- Kurdish identity, woven through: kilim gul before section headings, a woven ribbon under the header ---------- */
 .section-title:not(:has(.title-icon))::before {
     content: ""; display: inline-block; inline-size: 1.05em; block-size: 1.05em; vertical-align: -0.12em;
-    margin-inline-end: 10px; background: url("../img/gul.svg") no-repeat center / contain;
+    margin-inline-end: 10px; background: url("../img/gul.svg?v=c973eb14") no-repeat center / contain;
 }
 .site-header { border-block-end: 0 !important; }
-.site-header::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: -6px; block-size: 6px; background: url("../img/ribbon.svg") repeat-x 0 0 / auto 6px; pointer-events: none; }
+.site-header::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: -6px; block-size: 6px; background: url("../img/ribbon.svg?v=ec1996e1") repeat-x 0 0 / auto 6px; pointer-events: none; }
 @media (max-width: 600px) {
     .art-skyline .art-ink, .art-skyline .art-fig-ink { stroke-width: 1.2; }
     .art-skyline .art-light, .art-skyline .art-fig-light { stroke-width: .8; }
 }
 .hero-welcome { margin: 0 0 -10px; font-family: var(--font-text); font-size: 1.05rem; color: var(--accent); display: inline-flex; align-items: center; gap: 8px; }
-.hero-welcome::before { content: ""; inline-size: 1em; block-size: 1em; background: url("../img/gul.svg") no-repeat center / contain; }
+.hero-welcome::before { content: ""; inline-size: 1em; block-size: 1em; background: url("../img/gul.svg?v=c973eb14") no-repeat center / contain; }
 /* The hero's watercolour (bin/paint-hero.php) lies under the ink; the flat grey cloth shading steps aside for it */
 .art-skyline .art-shade { display: none; }
 .art-wash-dark { display: none; }

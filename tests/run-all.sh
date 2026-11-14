@@ -12,6 +12,7 @@ cd "$(dirname "$0")/.."
 fail=0
 bad=$(find app bin index.php -name '*.php' -print0 | xargs -0 -n1 php -l 2>&1 | grep -v '^No syntax errors' || true)
 if [ -n "$bad" ]; then echo "php -l      FAIL"; echo "$bad"; fail=1; else echo "php -l      ok"; fi
+if php bin/version-assets.php --check >/dev/null 2>&1; then echo "versions    ok"; else echo "versions    FAIL (run: php bin/version-assets.php)"; fail=1; fi
 out=$(php tests/push_test.php 2>&1); n=$(grep -c '^FAIL' <<<"$out" || true)
 echo "push        $n failure(s)"; [ "$n" = 0 ] || { grep '^FAIL' <<<"$out"; fail=1; }
 for suite in e2e features_test; do

@@ -66,7 +66,7 @@ $useMap = $useMap ?? false;
     <meta name="apple-mobile-web-app-title" content="<?= e(app_name()) ?>">
     <?php /* Preload EXACTLY the URL that @font-face in app.css requests (no ?v= query) — otherwise the browser treats
              them as two files: the preload goes unused (console warning) and the font downloads twice. */ ?>
-    <link rel="preload" href="<?= e(url('assets/fonts/noto-kufi-arabic-wght.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="<?= e(asset('fonts/noto-kufi-arabic-wght.woff2')) ?>" as="font" type="font/woff2" crossorigin>
     <?php $useMap = $useMap && maps_enabled(); ?>
     <?php if ($useMap): ?>
         <link rel="stylesheet" href="<?= e(asset('vendor/leaflet/leaflet.css')) ?>">

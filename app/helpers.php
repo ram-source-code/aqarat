@@ -167,11 +167,18 @@ function absolute_origin(): string
     return ($https ? 'https' : 'http') . '://' . $host;
 }
 
+/**
+ * A file under assets/ with ?v=<first 8 of its content's md5>. The version changes only when the content does,
+ * so browsers and the installed app keep files for a year and fetch a new copy exactly once after an update
+ * (re-uploading unchanged files busts nothing). bin/version-assets.php stamps the same hash on files the CSS loads.
+ */
 function asset(string $path): string
 {
-    $file = dirname(__DIR__) . '/assets/' . ltrim($path, '/');
-    $v = is_file($file) ? substr(md5((string) filemtime($file)), 0, 8) : '0';
-    return url('assets/' . ltrim($path, '/')) . '?v=' . $v;
+    static $v = [];
+    $rel = ltrim($path, '/');
+    $file = dirname(__DIR__) . '/assets/' . $rel;
+    $v[$rel] ??= is_file($file) ? substr((string) md5_file($file), 0, 8) : '0';
+    return url('assets/' . $rel) . '?v=' . $v[$rel];
 }
 
 function upload_url(string $file): string

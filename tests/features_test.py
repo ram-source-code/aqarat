@@ -175,7 +175,7 @@ ok(login(sess(), 'admin@aqarat.local', ADMIN_PW).url.rstrip('/').endswith('/dash
 nf = o.get(B + '/dashboard/properties/new').text
 ok(re.search(r'data-file-limit="\d+" data-post-limit="\d+"', nf), 'listing form tells the browser the real upload limits')
 home = anon.get(B + '/?lang=en').text
-ok(re.search(r'rel="preload" href="[^"?]+\.woff2" as="font"', home), 'font preload has no ?lang= (matches the CSS URL)')
+ok(re.search(r'rel="preload" href="[^"?]+\.woff2\?v=[a-f0-9]{8}" as="font"', home), 'font preload carries only its version, no ?lang= (matches the CSS URL)')
 r = o.post(B + '/dashboard/office', data={'_csrf': tok(o.get(B + '/dashboard/office').text), 'name': 'x'}, headers={'X-AQ-Upload': '1'})
 ok(r.headers.get('Content-Type', '').startswith('application/json') and 'redirect' in r.json(), 'upload requests get the redirect as JSON (flash survives)')
 
@@ -340,6 +340,16 @@ r = act.post(B + '/act-as/return', data={'_csrf': meta_tok(r.text)})
 ok(r.url.endswith('/admin/offices') and 'acting-bar' not in r.text, 'back to admin in one tap')
 log = php("echo json_encode(db()->query(\"SELECT GROUP_CONCAT(action) FROM (SELECT action FROM admin_log ORDER BY id DESC LIMIT 2)\")->fetchColumn());")
 ok('office.act_as' in log and 'office.act_as_end' in log, f'both steps are in the admin log ({log})')
+
+# ── Phones keep unchanging files for a year, and fetch a new copy exactly once after an update
+home = sess().get(B + '/').text
+pre = re.search(r'rel="preload" href="([^"]+noto-kufi[^"]+)"', home).group(1)
+css_url = re.search(r'href="([^"]+app\.css\?v=[a-f0-9]{8})"', home).group(1)
+css = sess().get(re.sub(r'^/', B[:-len(PREFIX)] + '/', css_url) if css_url.startswith('/') else css_url).text
+ok(pre.split('/assets/')[1] in css.replace('../', ''), 'font preload address = the CSS font address (downloaded once)')
+ok(all('?v=' in u for u in re.findall(r'url\("(\.\./[^"]+)"\)', css)), 'every file the CSS loads carries a version')
+r = sess().head(B + '/assets/' + pre.split('/assets/')[1])
+ok('immutable' in r.headers.get('Cache-Control', '') and 'max-age=31536000' in r.headers.get('Cache-Control', ''), 'versioned files are cached for a year')
 
 print(f'\n{fails} failure(s)')
 sys.exit(1 if fails else 0)

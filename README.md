@@ -266,6 +266,19 @@ The list is in `KURDISTAN_CITIES` (`app/models.php`), and *Admin → Cities* add
 
 Old links that put a town in `city=` still mean just that town.
 
+## Caching on phones (browser and installed app)
+Files that don't change are kept on the phone, and updates are picked up exactly once.
+- **Versioned files.** Everything under `assets/` is loaded with `?v=<first 8 characters of its content's md5>` and
+  served `max-age=1 year, immutable`.
+  - Files linked from PHP get the version from `asset()`.
+  - Files loaded by the CSS (fonts, icons, kilim ornaments) get the same stamp from `php bin/version-assets.php`. Run it
+    after changing one of them; `tests/run-all.sh` fails if you forget.
+  - The version follows the content, so re-uploading unchanged files busts nothing.
+- **Photos** have random names and are cached for a year.
+- **Pages** are always fresh.
+- **The service worker** keeps assets and up to 300 photos, and drops an older copy of a file when its new version
+  arrives.
+
 ## Testing, resetting and load-testing (one command each)
 ```bash
 APP_DIR=/path/to/aqarat PHP_AS=www-data RESET=yes tests/reset-demo.sh                       # fresh demo install (deletes its data)

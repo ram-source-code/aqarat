@@ -2,7 +2,7 @@
  * Lives in the install folder (e.g. /aqarat/sw.js) so its scope is that folder only. */
 'use strict';
 
-const VERSION = 'v10';
+const VERSION = 'v11';
 const SCOPE = new URL(self.registration.scope);           // e.g. https://example.com/aqarat/
 const BASE = SCOPE.pathname.replace(/\/$/, '');            // e.g. /aqarat
 const STATIC = `static-${VERSION}`;
@@ -41,10 +41,20 @@ self.addEventListener('fetch', (event) => {
     if (req.method !== 'GET' || url.origin !== location.origin || !url.pathname.startsWith(BASE + '/')) return;
     const rel = url.pathname.slice(BASE.length);
 
-    // Versioned static assets: cache-first
+    // Versioned static assets (?v=<content hash>): cache-first, kept until the file changes. When a new version
+    // arrives, older copies of the same file are dropped, so the phone's storage doesn't grow with every update.
     if (rel.startsWith('/assets/')) {
         event.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-            if (res.ok) { const copy = res.clone(); caches.open(STATIC).then((c) => c.put(req, copy)); }
+            if (res.ok) {
+                const copy = res.clone();
+                caches.open(STATIC).then(async (c) => {
+                    await c.put(req, copy);
+                    for (const old of await c.keys()) {
+                        const u = new URL(old.url);
+                        if (u.pathname === url.pathname && u.search !== url.search) await c.delete(old);
+                    }
+                });
+            }
             return res;
         })));
         return;
