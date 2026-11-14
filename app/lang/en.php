@@ -328,6 +328,7 @@ return [
     // ── Kurdistan / offices / PWA / push ──
     'tagline' => 'Homes and property in Kurdistan',
     'meta_description' => 'Find houses, apartments, villas and land for sale or rent in Erbil, Sulaymaniyah, Duhok and across Kurdistan. Follow real estate offices and get notified about new listings.',
+    'og_default_alt' => 'Hand-drawn Erbil: the Citadel, the Kurdistan sun and a man in Kurdish dress welcoming you home',
     'footer_about' => 'Kurdistan\'s property marketplace. Houses, apartments and land from real estate offices in Erbil, Sulaymaniyah, Duhok and beyond.',
     'hero_kicker' => 'Erbil · Sulaymaniyah · Duhok · Halabja',
     'hero_title' => 'Find your next home in Kurdistan',

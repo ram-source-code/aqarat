@@ -359,7 +359,7 @@ function dash_password_update(): void
     $errors = [];
     if (!password_verify($cur, (string) $stmt->fetchColumn())) {
         $errors['current_password'] = t('v_current_password');
-    } elseif (strlen($new) < 8 || strlen($new) > 128) {
+    } elseif (mb_strlen($new) < 8 || mb_strlen($new) > 128) {      // letters, not bytes
         $errors['password'] = t('v_password');
     } elseif (!hash_equals($new, $confirm)) {
         $errors['password_confirm'] = t('v_password_match');

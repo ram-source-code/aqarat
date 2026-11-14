@@ -124,7 +124,11 @@ function dispatch(string $method, string $path): void
     if ($base !== '' && ($path === $base || str_starts_with($path, $base . '/'))) {
         $path = substr($path, strlen($base));
     }
-    $path = rtrim($path, '/') ?: '/';
+    $clean = '/' . trim((string) preg_replace('#/+#', '/', $path), '/');
+    if (($method === 'GET' || $method === 'HEAD') && $path !== '' && $path !== $clean) {
+        redirect(url($clean, $_GET), 301);                  // one address per page: /properties/ and //properties → /properties
+    }
+    $path = $clean;
     if ($method === 'HEAD') {
         $method = 'GET';
     }

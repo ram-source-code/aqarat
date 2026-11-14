@@ -305,5 +305,17 @@ m = php("echo json_encode(listing_matches_filters(find_property((int) db()->quer
 ok(m is False, 'a saved Duhok alert does not match an Erbil listing')
 dash = None
 
+# ── One address per page; share previews; passwords counted in letters
+r = sess().get(B + '/properties/', allow_redirects=False)
+ok(r.status_code == 301 and r.headers.get('Location', '').endswith('/properties'), 'trailing slash → one 301 to the clean address')
+home = sess().get(B + '/').text
+ok('og-default.jpg' in home and 'og:image:alt' in home and 'content="1200"' in home and 'summary_large_image' in home, 'pages share a 1200×630 image with alt text')
+ok(sess().head(B + '/assets/img/og-default.jpg').headers.get('Content-Type') == 'image/jpeg', 'share image is a JPEG')
+reg = sess(); page = reg.get(B + '/register').text
+time.sleep(3.3)                                                   # the form refuses instant (bot) submits
+r = reg.post(B + '/register', data={'_csrf': tok(page), '_ft': re.search(r'name="_ft" value="([^"]+)"', page).group(1), 'name': 'Aso', 'email': f'aso{os.urandom(3).hex()}@example.com',
+         'role': 'user', 'password': 'ئاسۆ', 'password_confirm': 'ئاسۆ'})
+ok('At least 8 characters' in r.text, 'a 4-letter Kurdish password is refused (letters, not bytes, are counted)')
+
 print(f'\n{fails} failure(s)')
 sys.exit(1 if fails else 0)

@@ -108,7 +108,7 @@ function install_submit(): void
     if ($phone !== '' && !valid_phone($phone)) {
         $errors['phone'] = t('v_phone');
     }
-    if (strlen($password) < 10) {
+    if (mb_strlen($password) < 10) {
         $errors['password'] = t('v_password_admin');
     }
     foreach (install_checks() as [$label, $ok, $required]) {

@@ -20,8 +20,10 @@ $useMap = $useMap ?? false;
     $canonical = $seo['canonical'] ?? absolute_origin() . base_path() . current_path() . ($q ? '?' . http_build_query($q) : '');
     $og = ($seo['og'] ?? []) + [
         'type' => 'website', 'title' => $pageTitle ?? app_name(), 'description' => $metaDesc ?? t('meta_description'),
-        'image' => absolute_origin() . asset('img/icon-512.png'), 'url' => $canonical,
+        'image' => absolute_origin() . asset('img/og-default.jpg'), 'image_width' => 1200, 'image_height' => 630,
+        'image_alt' => t('og_default_alt'), 'url' => $canonical,
     ];
+    $og['image_alt'] ??= $og['title'];
     $ogLocale = ['ckb' => 'ckb_IQ', 'ar' => 'ar_IQ', 'en' => 'en_US'][lang()];
 ?>
     <link rel="canonical" href="<?= e($canonical) ?>">
@@ -39,7 +41,8 @@ $useMap = $useMap ?? false;
         <meta property="og:image:width" content="<?= (int) $og['image_width'] ?>">
         <meta property="og:image:height" content="<?= (int) $og['image_height'] ?>">
     <?php endif; ?>
-    <meta name="twitter:card" content="<?= !empty($seo['og']) ? 'summary_large_image' : 'summary' ?>">
+    <meta property="og:image:alt" content="<?= e($og['image_alt']) ?>">
+    <meta name="twitter:card" content="summary_large_image">
     <?php if (!empty($seo['jsonld'])): ?>
         <script type="application/ld+json"><?= jsonld($seo['jsonld']) ?></script>
     <?php elseif (current_path() === '/'): ?>
