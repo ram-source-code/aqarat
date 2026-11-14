@@ -3,7 +3,7 @@
     <div class="dash-main">
         <div class="section-head">
             <h1 class="page-title"><?= e(is_admin() ? t('all_listings') : t('my_listings')) ?></h1>
-            <?php if (can_post_listings(current_user())): ?><a class="btn btn-primary" href="<?= e(url('dashboard/properties/new')) ?>"><svg aria-hidden="true"><use href="#i-plus"></use></svg><?= e(t('add_listing')) ?></a><?php endif; ?>
+            <?php if (can_prepare_listings(current_user())): ?><a class="btn btn-primary" href="<?= e(url('dashboard/properties/new')) ?>"><svg aria-hidden="true"><use href="#i-plus"></use></svg><?= e(t('add_listing')) ?></a><?php endif; ?>
         </div>
 
         <?php if ($needCheck): ?>
@@ -85,7 +85,7 @@
                             </div>
                         </td>
                         <td data-label="<?= e(t('price')) ?>"><?= e(price_label($p)) ?></td>
-                        <td data-label="<?= e(t('status')) ?>"><span class="status status-<?= e($p['status']) ?>"><?= e(t('status_' . $p['status'])) ?></span><?php if ($p['is_featured']): ?> <span class="badge badge-featured small"><svg aria-hidden="true"><use href="#i-star"></use></svg><?= e($p['featured_until'] ? t('featured_until', ['date' => substr($p['featured_until'], 0, 10)]) : t('featured')) ?></span><?php endif; ?></td>
+                        <td data-label="<?= e(t('status')) ?>"><span class="status status-<?= e($p['status']) ?>"><?= e($p['status'] === 'pending' && office_state(current_user()) === 'pending' ? t('status_prepared') : t('status_' . $p['status'])) ?></span><?php if ($p['is_featured']): ?> <span class="badge badge-featured small"><svg aria-hidden="true"><use href="#i-star"></use></svg><?= e($p['featured_until'] ? t('featured_until', ['date' => substr($p['featured_until'], 0, 10)]) : t('featured')) ?></span><?php endif; ?></td>
                         <td data-label="<?= e(t('views')) ?>"><?= number_format((int) $p['views']) ?></td>
                         <?php $ms = $month[(int) $p['id']] ?? ['wa' => 0, 'calls' => 0, 'inquiries' => 0, 'views' => 0]; ?>
                         <td data-label="<?= e(t('contacts_30')) ?>"><span title="<?= e(t('whatsapp') . ' ' . $ms['wa'] . ' · ' . t('calls') . ' ' . $ms['calls'] . ' · ' . t('inquiries') . ' ' . $ms['inquiries']) ?>"><?= $ms['wa'] + $ms['calls'] + $ms['inquiries'] ?></span></td>

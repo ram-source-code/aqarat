@@ -96,7 +96,8 @@ if (PHP_SAPI !== 'cli') {
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: DENY');
     header('Referrer-Policy: strict-origin-when-cross-origin');
-    header('Permissions-Policy: camera=(), microphone=(), geolocation=(self)');   // location: own pages only, after the visitor allows it
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=(), bluetooth=(), serial=(), hid=(), midi=(), '
+        . 'magnetometer=(), gyroscope=(), accelerometer=(), browsing-topics=(), unload=()');   // unload=() keeps pages eligible for the instant back/forward cache   // location: own pages only, after the visitor allows it
     header('Cross-Origin-Opener-Policy: same-origin');
     header('Cross-Origin-Resource-Policy: same-origin');
     if (preg_match('#/(dashboard|admin|login|register|install|notifications|push|api)(/|$)#', (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH))) {

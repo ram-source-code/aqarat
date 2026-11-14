@@ -13,8 +13,19 @@ follows offices and contacts them.
   optional email, plan and amount, *I visited this office*. It is active at once; you get a **temporary password** to
   read out, or **Send on WhatsApp**. The office signs in with its **phone number** and must choose its own password
   first. Forgot it? **New password** on the office's row makes a new temporary one.
-- **Anyone can sign up** (later, when people find you on their own). Offices register and wait for activation; you
-  get a push notification and a red count. After they pay: pick the plan, tap **Activate**, then **Send on WhatsApp**.
+- **Sign-up with a waiting list** (the default). Offices register themselves and land on the **waiting list**. Every
+  office is still opened by you, but they do the setup while they wait.
+  - **What the office sees:** a short checklist (phone or WhatsApp, city, logo, a few words about the office, a first
+    listing), with every item one tap away. They can **prepare up to 20 listings**, which stay hidden and show
+    "Prepared". A WhatsApp button reaches you.
+  - **What you see:** a push notification and a red count. Each waiting office's row shows how ready it is
+    ("3 of 5 ready · missing: logo"), when it signed up, its prepared listings (one tap to review them), and
+    WhatsApp. Prepared listings never clutter your review queue.
+  - **When they pay:** pick the plan and tap **Activate**. Everything they prepared goes live at that moment, and
+    their phone gets an "approved" notification. Then **Send on WhatsApp** as usual.
+  - **Sign in as this office:** finish or fix anything for them. A banner on every page shows whose account you are
+    in, with one tap **Back to admin**. Their password, two-step login and the admin area are blocked meanwhile, and
+    both steps are written to the admin log.
 
 Either way: renewing early adds to the current end date; offices ending within 7 days are listed first with
 **Remind on WhatsApp**; when a plan ends the office can't post or notify followers until you activate it again (its
@@ -231,6 +242,14 @@ domain root (crawlers only read robots.txt there). Set `AQARAT_APP_URL` so share
   push to people who saved the listing or whose saved search matches (not again for small cuts within 3 days).
 
 ## Places: main cities, towns, neighbourhoods
+**Type it the way you'd say it.** The keyword box understands property types, sale or rent, and places in
+Kurdish, Arabic and English, including common spellings (Hawler, Slemani, Dohuk, الفيلا, للإيجار), and turns them into
+filters:
+- "villa erbil" → Villas in all of Erbil;
+- "شوقە بۆ کرێ لە سلێمانی" → Apartments for rent in Sulaymaniyah.
+
+Words that aren't filters stay as a text search ("Dream City"). See `smart_query()` in `app/models.php`.
+
 Places come in three levels, the way people here think of them:
 - **Main cities:** Erbil, Sulaymaniyah, Duhok, Halabja and Kirkuk.
 - **Towns:** each belongs to one main city. For example, Soran, Koya and Shaqlawa belong to Erbil; Ranya, Kalar and Chamchamal to Sulaymaniyah; Zakho, Akre and Amedi to Duhok.
@@ -246,6 +265,39 @@ The list is in `KURDISTAN_CITIES` (`app/models.php`), and *Admin → Cities* add
 - A main city's page (`/city/erbil`), the home page counts and the offices filter all include its towns.
 
 Old links that put a town in `city=` still mean just that town.
+
+## Caching on phones (browser and installed app)
+Files that don't change are kept on the phone, and updates are picked up exactly once.
+- **Versioned files.** Everything under `assets/` is loaded with `?v=<first 8 characters of its content's md5>` and
+  served `max-age=1 year, immutable`.
+  - Files linked from PHP get the version from `asset()`.
+  - Files loaded by the CSS (fonts, icons, kilim ornaments) get the same stamp from `php bin/version-assets.php`. Run it
+    after changing one of them; `tests/run-all.sh` fails if you forget.
+  - The version follows the content, so re-uploading unchanged files busts nothing.
+- **Photos** have random names and are cached for a year.
+- **Pages** are always fresh.
+- **The service worker** keeps assets and up to 300 photos, and drops an older copy of a file when its new version
+  arrives.
+
+## Testing, resetting and load-testing (one command each)
+```bash
+APP_DIR=/path/to/aqarat PHP_AS=www-data RESET=yes tests/reset-demo.sh                       # fresh demo install (deletes its data)
+BASE_URL=http://localhost/aqarat APP_DIR=/path/to/aqarat PHP_AS=www-data tests/run-all.sh   # syntax + all test suites
+BASE_URL=http://localhost/aqarat tests/load-test.sh                                         # requests/s and p95/p99 per page
+```
+
+**Measured locally** (Apache + PHP, 4 cores, 3,031 listings and 10,267 photos, 50 people at once):
+
+| Page | Requests/second |
+|---|---|
+| Results pages | ~1,000–2,800 |
+| Listing pages | ~700–1,200 |
+| Home page | ~2,300–2,600 |
+
+- 5,000 view updates from 50 simultaneous writers: no errors, slowest single write 155 ms.
+- Every common search answers in under 2 ms with indexes.
+
+5,000 daily users is a small fraction of this.
 
 ## Neighbourhoods
 *Admin → Cities → Neighbourhoods* holds each city's neighbourhoods in Kurdish, Arabic and English. The

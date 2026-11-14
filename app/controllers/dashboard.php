@@ -78,6 +78,15 @@ function dash_property_create(): void
     }
 
     $status = (config('require_approval') && !in_array($u['role'], ['admin'], true)) ? 'pending' : 'published';
+    if (office_state($u) === 'pending') {
+        $status = 'pending';                                // prepared: goes live the moment the admin approves the office
+        $n = db()->prepare('SELECT COUNT(*) FROM properties WHERE user_id = ?');
+        $n->execute([$u['id']]);
+        if ((int) $n->fetchColumn() >= WAITING_PREPARE_LIMIT) {
+            flash('error', t('prepare_limit', ['n' => WAITING_PREPARE_LIMIT]));
+            redirect(url('dashboard'));
+        }
+    }
     $dist = match_district($d['city_id'], $d['district']);
     db()->prepare('INSERT INTO properties (user_id, city_id, title, description, purpose, type, district, address, project, price, currency, price_usd,
             rent_period, deed, area, bedrooms, bathrooms, floor, year_built, furnished, features, lat, lng, status)
@@ -359,7 +368,7 @@ function dash_password_update(): void
     $errors = [];
     if (!password_verify($cur, (string) $stmt->fetchColumn())) {
         $errors['current_password'] = t('v_current_password');
-    } elseif (strlen($new) < 8 || strlen($new) > 128) {
+    } elseif (mb_strlen($new) < 8 || mb_strlen($new) > 128) {      // letters, not bytes
         $errors['password'] = t('v_password');
     } elseif (!hash_equals($new, $confirm)) {
         $errors['password_confirm'] = t('v_password_match');

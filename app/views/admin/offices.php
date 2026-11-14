@@ -138,6 +138,7 @@ $pending = count(array_filter($items, static fn($o) => $o['activated_at'] === nu
             <section class="panel code-panel" aria-labelledby="done-h" tabindex="-1" data-autofocus>
                 <h2 id="done-h" class="panel-title"><svg class="inline-icon" aria-hidden="true"><use href="#i-check"></use></svg> <?= e(t('office_activated_now', ['office' => $done['office']])) ?></h2>
                 <p class="muted"><?= e($done['until'] ? t('office_active_until', ['date' => $done['until']]) : t('office_status_active')) ?> · <?= e(t('tell_them')) ?></p>
+                <?php if (!empty($done['live'])): ?><p><svg class="inline-icon" aria-hidden="true"><use href="#i-check"></use></svg> <?= e(t('prepared_now_live', ['n' => $done['live']])) ?></p><?php endif; ?>
                 <div class="btn-row">
                     <?php if ($done['wa']): ?>
                         <a class="btn btn-whatsapp" href="<?= e($done['wa']) ?>" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-whatsapp"></use></svg><?= e(t('send_on_whatsapp')) ?></a>
@@ -161,6 +162,26 @@ $pending = count(array_filter($items, static fn($o) => $o['activated_at'] === nu
                         <td data-label="<?= e(t('office_name')) ?>">
                             <a class="row-title" href="<?= e(url('office/' . $o['id'])) ?>"><?= e($o['name']) ?></a>
                             <p class="muted small"><?= implode(' · ', array_filter([($o['whatsapp'] ?: $o['phone']) ? '<span dir="ltr">' . e($o['whatsapp'] ?: $o['phone']) . '</span>' : '', e(city_name($o)), (int) $o['followers'] . ' ' . e(t('followers'))])) ?></p>
+                            <?php if ($st === 'pending'):
+                                $ready = office_readiness($o);
+                                $missing = array_values(array_filter($ready, static fn($r) => !$r[1]));
+                                $prep = (int) ($prepared[$o['user_id']] ?? 0); ?>
+                                <p class="small waiting-line">
+                                    <strong class="ready-score"><?= e(t('ready_progress', ['done' => count($ready) - count($missing), 'total' => count($ready)])) ?></strong>
+                                    <?php if ($missing): ?><span class="muted"> · <?= e(t('still_missing')) ?> <?= e(implode('، ', array_map(static fn($r) => $r[3], $missing))) ?></span><?php endif; ?>
+                                    · <span class="muted"><?= e(t('signed_up_on', ['date' => substr((string) $o['created_at'], 0, 10)])) ?></span>
+                                    <?php if ($prep): ?> · <a href="<?= e(url('admin/properties', ['status' => 'pending', 'office' => (int) $o['id']])) ?>"><?= e(t('prepared_n', ['n' => $prep])) ?></a><?php endif; ?>
+                                </p>
+                            <?php endif; ?>
+                            <div class="btn-row">
+                                <?php if (($ph = office_contact_phone($o)) && $st === 'pending'): ?>
+                                    <a class="btn btn-ghost btn-sm" href="<?= e(whatsapp_url($ph, t('waiting_hello', ['app' => app_name(), 'office' => $o['name']]))) ?>" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-whatsapp"></use></svg><?= e(t('whatsapp')) ?><span class="visually-hidden">: <?= e($o['name']) ?></span></a>
+                                <?php endif; ?>
+                                <form method="post" action="<?= e(url('admin/offices/' . $o['id'] . '/act-as')) ?>">
+                                    <?= csrf_field() ?>
+                                    <button class="btn btn-ghost btn-sm" type="submit"><svg aria-hidden="true"><use href="#i-key"></use></svg><?= e(t('act_as_office')) ?><span class="visually-hidden">: <?= e($o['name']) ?></span></button>
+                                </form>
+                            </div>
                         </td>
                         <td data-label="<?= e(t('subscription')) ?>">
                             <span class="status <?= e($cls) ?>"><?= e($label) ?></span>

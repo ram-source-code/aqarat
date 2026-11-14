@@ -7,7 +7,7 @@ function admin_home(): void
     $stats = db()->query("SELECT
         (SELECT COUNT(*) FROM users) users,
         (SELECT COUNT(*) FROM properties) properties,
-        (SELECT COUNT(*) FROM properties WHERE status='pending') pending,
+        (SELECT COUNT(*) FROM properties p WHERE status='pending' AND NOT " . WAITING_OFFICE_SQL . ") pending,
         (SELECT COUNT(*) FROM properties WHERE status='published') published,
         (SELECT COUNT(*) FROM inquiries) inquiries,
         (SELECT COUNT(*) FROM property_images) images,
@@ -16,7 +16,7 @@ function admin_home(): void
         (SELECT COUNT(*) FROM duplicate_flags WHERE dismissed = 0) dups")->fetch();
     $byCity = db()->query("SELECT c.name_ar, c.name_en, c.name_ku, COUNT(p.id) n FROM cities c LEFT JOIN properties p ON p.city_id = c.id AND p.status='published'
         GROUP BY c.id ORDER BY n DESC LIMIT 8")->fetchAll();
-    $pending = db()->query(PROPERTY_SELECT . " WHERE p.status='pending' ORDER BY p.created_at ASC LIMIT 10")->fetchAll();
+    $pending = db()->query(PROPERTY_SELECT . " WHERE p.status='pending' AND NOT " . WAITING_OFFICE_SQL . " ORDER BY p.created_at ASC LIMIT 10")->fetchAll();
     $journal = db()->query('PRAGMA journal_mode')->fetchColumn();
     $log = db()->query('SELECT l.*, u.name FROM admin_log l LEFT JOIN users u ON u.id = l.user_id ORDER BY l.id DESC LIMIT 30')->fetchAll();
 
@@ -41,6 +41,13 @@ function admin_properties(): void
     if ($status) {
         $where[] = 'p.status = ?';
         $args[] = $status;
+    }
+    $officeId = input_int('office', null, $_GET);
+    if ($officeId) {                                        // one office's listings (e.g. what a waiting office prepared)
+        $where[] = 'p.user_id = (SELECT user_id FROM offices WHERE id = ?)';
+        $args[] = $officeId;
+    } elseif ($status === 'pending') {
+        $where[] = 'NOT ' . WAITING_OFFICE_SQL;            // the review queue: not listings still being prepared
     }
     if ($q !== '' && ($m = fts_query($q)) !== '') {
         $where[] = 'p.id IN (SELECT rowid FROM properties_fts WHERE properties_fts MATCH ?)';
@@ -305,7 +312,8 @@ function admin_offices(): void
         $payMonth['n'] += (int) $r['n'];
     }
     $payments = db()->query('SELECT * FROM payments ORDER BY id DESC LIMIT 50')->fetchAll();
-    render('admin/offices', ['pageTitle' => t('offices') . ' — ' . app_name(), 'items' => $rows, 'done' => $done, 'created' => $created, 'payMonth' => $payMonth, 'payments' => $payments, 'active' => 'admin_offices']);
+    $prepared = db()->query("SELECT user_id, COUNT(*) FROM properties WHERE status = 'pending' GROUP BY user_id")->fetchAll(PDO::FETCH_KEY_PAIR);
+    render('admin/offices', ['pageTitle' => t('offices') . ' — ' . app_name(), 'items' => $rows, 'prepared' => $prepared, 'done' => $done, 'created' => $created, 'payMonth' => $payMonth, 'payments' => $payments, 'active' => 'admin_offices']);
 }
 
 function admin_office_verify(int $id): void
@@ -327,6 +335,7 @@ function admin_office_activate(int $id): void
 {
     require_admin();
     $o = find_office($id) ?? abort(404);
+    $firstTime = $o['activated_at'] === null;
     $months = (int) input('months');
     $months = in_array($months, ACTIVATION_MONTHS, true) ? $months : null;
     if ($months === null) {
@@ -344,12 +353,65 @@ function admin_office_activate(int $id): void
             ->execute([$id, $o['name'], $amount, input('currency') === 'USD' ? 'USD' : 'IQD', $months, current_user()['id']]);
     }
     $o = find_office($id);
+    $live = 0;
+    if ($firstTime) {
+        // Off the waiting list: everything they prepared goes live now, and their phone hears about it.
+        $ids = db()->prepare("SELECT id FROM properties WHERE user_id = ? AND status = 'pending'");
+        $ids->execute([$o['user_id']]);
+        foreach ($ids->fetchAll(PDO::FETCH_COLUMN) as $pid) {
+            db()->prepare("UPDATE properties SET status = 'published', confirmed_at = datetime('now'), updated_at = datetime('now') WHERE id = ?")->execute([$pid]);
+            if ($p = find_property((int) $pid)) {
+                notify_listing_published($p);
+            }
+            $live++;
+        }
+        push_to_user((int) $o['user_id'], ['title' => t('approved_push_title'), 'body' => t('approved_push_body', ['office' => $o['name'], 'n' => $live]),
+            'url' => absolute_base_url() . '/dashboard', 'tag' => 'approved']);
+        admin_log('office.approve', "#$id, $live prepared listings published");
+    }
     $until = $o['active_until'] ? substr($o['active_until'], 0, 10) : null;
     $message = t($until ? 'activated_message_until' : 'activated_message', [
         'app' => app_name(), 'office' => $o['name'], 'date' => (string) $until, 'url' => absolute_base_url() . '/dashboard/properties/new',
     ]);
     $phone = office_contact_phone($o);
-    $_SESSION['_activated'] = ['office' => $o['name'], 'until' => $until, 'message' => $message, 'wa' => $phone ? whatsapp_url($phone, $message) : null];
+    $_SESSION['_activated'] = ['office' => $o['name'], 'until' => $until, 'message' => $message, 'wa' => $phone ? whatsapp_url($phone, $message) : null, 'live' => $live];
+    redirect(url('admin/offices'));
+}
+
+/**
+ * Use the site as this office (to finish their setup or fix something for them). Logged; a banner stays on every
+ * page with "Back to admin"; their password, two-step login and the admin area are blocked meanwhile.
+ */
+function admin_office_act_as(int $id): void
+{
+    $admin = require_admin();
+    $o = find_office($id) ?? abort(404);
+    $st = db()->prepare("SELECT id, role FROM users WHERE id = ?");
+    $st->execute([(int) $o['user_id']]);
+    $target = $st->fetch();
+    if (!$target || $target['role'] !== 'agent') {
+        abort(403);                                         // never another admin
+    }
+    admin_log('office.act_as', "#$id " . $o['name']);
+    login_user((int) $target['id']);
+    $_SESSION['_acting_admin'] = (int) $admin['id'];
+    flash('info', t('acting_started', ['office' => $o['name']]));
+    redirect(url('dashboard/office'));
+}
+
+function act_as_return(): void
+{
+    $aid = (int) ($_SESSION['_acting_admin'] ?? 0);
+    $office = current_user()['name'] ?? '';
+    $st = db()->prepare("SELECT id FROM users WHERE id = ? AND role = 'admin' AND status = 'active'");
+    $st->execute([$aid]);
+    if (!$aid || !$st->fetchColumn()) {
+        logout_user();
+        redirect(url('login'));
+    }
+    login_user($aid);
+    unset($_SESSION['_acting_admin']);
+    admin_log('office.act_as_end', $office);
     redirect(url('admin/offices'));
 }
 

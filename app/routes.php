@@ -106,6 +106,8 @@ function routes(): array
         ['POST', '/admin/offices/(\d+)/password',       'admin_office_password'],
         ['POST', '/admin/offices/new',                  'admin_office_new'],
         ['POST', '/admin/offices/signup-mode',          'admin_office_signup_mode'],
+        ['POST', '/admin/offices/(\d+)/act-as',         'admin_office_act_as'],
+        ['POST', '/act-as/return',                      'act_as_return'],
         ['GET',  '/admin/notifications',                'admin_notifications'],
         ['POST', '/admin/notifications',                'admin_notification_send'],
         ['GET',  '/admin/cities',                       'admin_cities'],
@@ -124,15 +126,27 @@ function dispatch(string $method, string $path): void
     if ($base !== '' && ($path === $base || str_starts_with($path, $base . '/'))) {
         $path = substr($path, strlen($base));
     }
-    $path = rtrim($path, '/') ?: '/';
+    $clean = '/' . trim((string) preg_replace('#/+#', '/', $path), '/');
+    if (($method === 'GET' || $method === 'HEAD') && $path !== '' && $path !== $clean) {
+        redirect(url($clean, $_GET), 301);                  // one address per page: /properties/ and //properties → /properties
+    }
+    $path = $clean;
     if ($method === 'HEAD') {
         $method = 'GET';
     }
     if ($method === 'GET' && random_int(1, 20) === 1) {
         run_maintenance();                                   // daily privacy/retention cleanup (cheap check)
     }
+    // The admin is using the site as an office (to set things up or fix them): their password, two-step login and
+    // the admin area stay out of reach, and "log out" means "back to admin".
+    if (!empty($_SESSION['_acting_admin'])) {
+        if (preg_match('#^/(dashboard/password|dashboard/2fa|admin)(/|$)#', $path) || $path === '/logout') {
+            flash('info', t('acting_blocked'));
+            redirect(url('dashboard/office'));
+        }
+    }
     // An account the admin set up must choose its own password first (profile, saving it and signing out still work).
-    if (($u = current_user()) && !in_array($path, ['/dashboard/profile', '/dashboard/password', '/logout', '/manifest', '/offline'], true)
+    if (($u = current_user()) && empty($_SESSION['_acting_admin']) && !in_array($path, ['/dashboard/profile', '/dashboard/password', '/logout', '/manifest', '/offline', '/act-as/return'], true)
         && (int) (db()->query('SELECT must_change_password FROM users WHERE id = ' . (int) $u['id'])->fetchColumn()) === 1) {
         flash('info', t('choose_own_password'));
         redirect(url('dashboard/profile') . '#password');

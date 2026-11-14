@@ -167,11 +167,18 @@ function absolute_origin(): string
     return ($https ? 'https' : 'http') . '://' . $host;
 }
 
+/**
+ * A file under assets/ with ?v=<first 8 of its content's md5>. The version changes only when the content does,
+ * so browsers and the installed app keep files for a year and fetch a new copy exactly once after an update
+ * (re-uploading unchanged files busts nothing). bin/version-assets.php stamps the same hash on files the CSS loads.
+ */
 function asset(string $path): string
 {
-    $file = dirname(__DIR__) . '/assets/' . ltrim($path, '/');
-    $v = is_file($file) ? substr(md5((string) filemtime($file)), 0, 8) : '0';
-    return url('assets/' . ltrim($path, '/')) . '?v=' . $v;
+    static $v = [];
+    $rel = ltrim($path, '/');
+    $file = dirname(__DIR__) . '/assets/' . $rel;
+    $v[$rel] ??= is_file($file) ? substr((string) md5_file($file), 0, 8) : '0';
+    return url('assets/' . $rel) . '?v=' . $v[$rel];
 }
 
 function upload_url(string $file): string
@@ -808,6 +815,35 @@ function office_state(?array $u): string
         $cache[$u['id']] = !$o ? 'none' : ($o['activated_at'] === null ? 'pending' : ($o['lapsed'] ? 'expired' : 'active'));
     }
     return $cache[$u['id']];
+}
+
+/** How many listings an office on the waiting list may prepare before it is approved. */
+const WAITING_PREPARE_LIMIT = 20;
+/** SQL: this listing (alias p) belongs to an office still on the waiting list — prepared, not for review yet. */
+const WAITING_OFFICE_SQL = 'EXISTS (SELECT 1 FROM offices wo WHERE wo.user_id = p.user_id AND wo.activated_at IS NULL)';
+
+/**
+ * What an office still needs before it is ready to go live: [key, done, link, label]. Used on the office's own
+ * dashboard (a checklist while it waits) and on the admin's waiting list (how ready each office is).
+ */
+function office_readiness(array $o): array
+{
+    $n = db()->prepare("SELECT COUNT(*) FROM properties WHERE user_id = ? AND status != 'rejected'");
+    $n->execute([(int) $o['user_id']]);
+    $dash = url('dashboard/office');
+    return [
+        ['contact', ($o['phone'] ?? '') !== '' || ($o['whatsapp'] ?? '') !== '', $dash . '#phone', t('ready_contact')],
+        ['city', !empty($o['city_id']), $dash . '#city_id', t('ready_city')],
+        ['logo', !empty($o['logo']), $dash . '#logo', t('ready_logo')],
+        ['about', mb_strlen(trim((string) ($o['about'] ?? ''))) >= 20, $dash . '#about', t('ready_about')],
+        ['listing', (int) $n->fetchColumn() > 0, url('dashboard/properties/new'), t('ready_listing')],
+    ];
+}
+
+/** Active offices post; offices on the waiting list prepare listings that go live when they are approved. */
+function can_prepare_listings(?array $u): bool
+{
+    return in_array(office_state($u), ['active', 'pending'], true);
 }
 
 function can_post_listings(?array $u): bool

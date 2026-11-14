@@ -171,7 +171,7 @@ function register_submit(): void
     if ($data['role'] === 'agent' && mb_strlen($data['office_name']) < 2) {
         $errors['office_name'] = t('v_office_name');
     }
-    if (strlen($password) < 8 || strlen($password) > 128) {
+    if (mb_strlen($password) < 8 || mb_strlen($password) > 128) {    // letters, not bytes: ئ is one letter
         $errors['password'] = t('v_password');
     } elseif (!hash_equals($password, $confirm)) {
         $errors['password_confirm'] = t('v_password_match');

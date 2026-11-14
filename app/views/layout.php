@@ -20,8 +20,10 @@ $useMap = $useMap ?? false;
     $canonical = $seo['canonical'] ?? absolute_origin() . base_path() . current_path() . ($q ? '?' . http_build_query($q) : '');
     $og = ($seo['og'] ?? []) + [
         'type' => 'website', 'title' => $pageTitle ?? app_name(), 'description' => $metaDesc ?? t('meta_description'),
-        'image' => absolute_origin() . asset('img/icon-512.png'), 'url' => $canonical,
+        'image' => absolute_origin() . asset('img/og-default.jpg'), 'image_width' => 1200, 'image_height' => 630,
+        'image_alt' => t('og_default_alt'), 'url' => $canonical,
     ];
+    $og['image_alt'] ??= $og['title'];
     $ogLocale = ['ckb' => 'ckb_IQ', 'ar' => 'ar_IQ', 'en' => 'en_US'][lang()];
 ?>
     <link rel="canonical" href="<?= e($canonical) ?>">
@@ -39,7 +41,8 @@ $useMap = $useMap ?? false;
         <meta property="og:image:width" content="<?= (int) $og['image_width'] ?>">
         <meta property="og:image:height" content="<?= (int) $og['image_height'] ?>">
     <?php endif; ?>
-    <meta name="twitter:card" content="<?= !empty($seo['og']) ? 'summary_large_image' : 'summary' ?>">
+    <meta property="og:image:alt" content="<?= e($og['image_alt']) ?>">
+    <meta name="twitter:card" content="summary_large_image">
     <?php if (!empty($seo['jsonld'])): ?>
         <script type="application/ld+json"><?= jsonld($seo['jsonld']) ?></script>
     <?php elseif (current_path() === '/'): ?>
@@ -63,7 +66,7 @@ $useMap = $useMap ?? false;
     <meta name="apple-mobile-web-app-title" content="<?= e(app_name()) ?>">
     <?php /* Preload EXACTLY the URL that @font-face in app.css requests (no ?v= query) — otherwise the browser treats
              them as two files: the preload goes unused (console warning) and the font downloads twice. */ ?>
-    <link rel="preload" href="<?= e(url('assets/fonts/noto-kufi-arabic-wght.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="<?= e(asset('fonts/noto-kufi-arabic-wght.woff2')) ?>" as="font" type="font/woff2" crossorigin>
     <?php $useMap = $useMap && maps_enabled(); ?>
     <?php if ($useMap): ?>
         <link rel="stylesheet" href="<?= e(asset('vendor/leaflet/leaflet.css')) ?>">
@@ -142,7 +145,7 @@ $useMap = $useMap ?? false;
             <a class="icon-link" href="<?= e(url('notifications')) ?>"<?= $navActive('/notifications') ?> aria-label="<?= e(t('notifications')) ?>">
                 <svg aria-hidden="true"><use href="#i-bell"></use></svg>
             </a>
-            <?php $canPost = can_post_listings($user); ?>
+            <?php $canPost = can_prepare_listings($user); ?>
             <?php if ($user): ?>
                 <?php if ($canPost): ?>
                 <a class="btn btn-primary btn-sm hide-sm" href="<?= e(url('dashboard/properties/new')) ?>">
@@ -204,6 +207,14 @@ $useMap = $useMap ?? false;
 </div>
 <?php endif; ?>
 
+<?php if (!empty($_SESSION['_acting_admin'])): ?>
+    <div class="acting-bar" role="status">
+        <div class="container acting-inner">
+            <p><svg class="inline-icon" aria-hidden="true"><use href="#i-key"></use></svg> <?= e(t('acting_as', ['office' => current_user()['name'] ?? ''])) ?></p>
+            <form method="post" action="<?= e(url('act-as/return')) ?>"><?= csrf_field() ?><button class="btn btn-sm btn-primary" type="submit"><?= e(t('back_to_admin')) ?></button></form>
+        </div>
+    </div>
+<?php endif; ?>
 <main id="main" tabindex="-1">
     <?= $content ?>
 </main>

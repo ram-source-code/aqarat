@@ -175,7 +175,7 @@ ok(login(sess(), 'admin@aqarat.local', ADMIN_PW).url.rstrip('/').endswith('/dash
 nf = o.get(B + '/dashboard/properties/new').text
 ok(re.search(r'data-file-limit="\d+" data-post-limit="\d+"', nf), 'listing form tells the browser the real upload limits')
 home = anon.get(B + '/?lang=en').text
-ok(re.search(r'rel="preload" href="[^"?]+\.woff2" as="font"', home), 'font preload has no ?lang= (matches the CSS URL)')
+ok(re.search(r'rel="preload" href="[^"?]+\.woff2\?v=[a-f0-9]{8}" as="font"', home), 'font preload carries only its version, no ?lang= (matches the CSS URL)')
 r = o.post(B + '/dashboard/office', data={'_csrf': tok(o.get(B + '/dashboard/office').text), 'name': 'x'}, headers={'X-AQ-Upload': '1'})
 ok(r.headers.get('Content-Type', '').startswith('application/json') and 'redirect' in r.json(), 'upload requests get the redirect as JSON (flash survives)')
 
@@ -304,6 +304,52 @@ ok(php("echo json_encode(search_label(compact_filters(search_filters(['city' => 
 m = php("echo json_encode(listing_matches_filters(find_property((int) db()->query(\"SELECT id FROM properties WHERE status='published' AND city_id = " + str(ids['erbil']) + " LIMIT 1\")->fetchColumn()), search_filters(json_decode('{\"city\":" + str(ids['duhok']) + "}', true))));")
 ok(m is False, 'a saved Duhok alert does not match an Erbil listing')
 dash = None
+
+# ── One address per page; share previews; passwords counted in letters
+r = sess().get(B + '/properties/', allow_redirects=False)
+ok(r.status_code == 301 and r.headers.get('Location', '').endswith('/properties'), 'trailing slash → one 301 to the clean address')
+home = sess().get(B + '/').text
+ok('og-default.jpg' in home and 'og:image:alt' in home and 'content="1200"' in home and 'summary_large_image' in home, 'pages share a 1200×630 image with alt text')
+ok(sess().head(B + '/assets/img/og-default.jpg').headers.get('Content-Type') == 'image/jpeg', 'share image is a JPEG')
+reg = sess(); page = reg.get(B + '/register').text
+time.sleep(3.3)                                                   # the form refuses instant (bot) submits
+r = reg.post(B + '/register', data={'_csrf': tok(page), '_ft': re.search(r'name="_ft" value="([^"]+)"', page).group(1), 'name': 'Aso', 'email': f'aso{os.urandom(3).hex()}@example.com',
+         'role': 'user', 'password': 'ئاسۆ', 'password_confirm': 'ئاسۆ'})
+ok('At least 8 characters' in r.text, 'a 4-letter Kurdish password is refused (letters, not bytes, are counted)')
+
+# ── Typed words that mean filters: "villa erbil", Kurdish and Arabic phrases
+for q, want in [('villa erbil', {'type': 'villa', 'city': ids['erbil']}), ('شوقە بۆ کرێ لە سلێمانی', {'type': 'apartment', 'purpose': 'rent'}),
+                ('فيلا للبيع في أربيل', {'type': 'villa', 'purpose': 'sale', 'city': ids['erbil']}), ('hawler', {'city': ids['erbil']})]:
+    f = php("echo json_encode(search_filters(['q' => " + json.dumps(q, ensure_ascii=False) + "]));")
+    ok(all(f[k] == v for k, v in want.items()) and f['q'] == '', f'"{q}" is read as filters ({ {k: f[k] for k in ("type", "purpose", "city")} })')
+n_q = int(re.search(r'([\d,]+) results?', sess().get(B + '/properties?q=villa+erbil&lang=en').text).group(1).replace(',', ''))
+n_f = int(re.search(r'([\d,]+) results?', sess().get(B + f"/properties?type=villa&city={ids['erbil']}&lang=en").text).group(1).replace(',', ''))
+ok(n_q == n_f and n_q > 0, f'searching "villa erbil" finds the villas in Erbil ({n_q})')
+
+# ── The admin uses the site as an office (to set it up or fix something), then goes back
+act = sess(); login(act, 'admin@aqarat.local', ADMIN_PW)
+ap = act.get(B + '/admin/offices').text
+r = act.post(B + f"/admin/offices/{office['oid']}/act-as", data={'_csrf': tok(ap)})
+ok(r.url.endswith('/dashboard/office') and 'acting-bar' in r.text and 'Back to admin' in r.text, 'admin signed in as the office, with a banner and a way back')
+r = act.get(B + '/dashboard/password')
+ok(r.url.endswith('/dashboard/office') and 'Back to admin' in r.text, "the office's password stays out of reach while acting")
+ok(act.get(B + '/admin').url.endswith('/dashboard/office'), 'the admin area is closed while acting as an office')
+r = act.post(B + '/logout', data={'_csrf': meta_tok(r.text)})
+ok('acting-bar' in r.text, '"log out" while acting keeps the session (use Back to admin)')
+r = act.post(B + '/act-as/return', data={'_csrf': meta_tok(r.text)})
+ok(r.url.endswith('/admin/offices') and 'acting-bar' not in r.text, 'back to admin in one tap')
+log = php("echo json_encode(db()->query(\"SELECT GROUP_CONCAT(action) FROM (SELECT action FROM admin_log ORDER BY id DESC LIMIT 2)\")->fetchColumn());")
+ok('office.act_as' in log and 'office.act_as_end' in log, f'both steps are in the admin log ({log})')
+
+# ── Phones keep unchanging files for a year, and fetch a new copy exactly once after an update
+home = sess().get(B + '/').text
+pre = re.search(r'rel="preload" href="([^"]+noto-kufi[^"]+)"', home).group(1)
+css_url = re.search(r'href="([^"]+app\.css\?v=[a-f0-9]{8})"', home).group(1)
+css = sess().get(re.sub(r'^/', B[:-len(PREFIX)] + '/', css_url) if css_url.startswith('/') else css_url).text
+ok(pre.split('/assets/')[1] in css.replace('../', ''), 'font preload address = the CSS font address (downloaded once)')
+ok(all('?v=' in u for u in re.findall(r'url\("(\.\./[^"]+)"\)', css)), 'every file the CSS loads carries a version')
+r = sess().head(B + '/assets/' + pre.split('/assets/')[1])
+ok('immutable' in r.headers.get('Cache-Control', '') and 'max-age=31536000' in r.headers.get('Cache-Control', ''), 'versioned files are cached for a year')
 
 print(f'\n{fails} failure(s)')
 sys.exit(1 if fails else 0)

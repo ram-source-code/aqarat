@@ -95,7 +95,7 @@ function require_poster(): array
 {
     $u = require_login();
     $state = office_state($u);
-    if ($state !== 'active') {
+    if ($state !== 'active' && $state !== 'pending') {          // waiting offices prepare listings (kept hidden until approved)
         flash('info', t($state === 'none' ? 'only_offices_post' : ($state === 'expired' ? 'office_expired_short' : 'office_pending_short')));
         redirect(url('dashboard/office'));
     }
