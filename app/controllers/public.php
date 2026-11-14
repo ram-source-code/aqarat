@@ -13,8 +13,11 @@ function home_page(): void
             (SELECT COUNT(*) FROM offices) AS offices")->fetch();
     $byType = db()->query("SELECT type, COUNT(*) n FROM properties WHERE status='published' GROUP BY type ORDER BY n DESC")->fetchAll(PDO::FETCH_KEY_PAIR);
 
-    $topCities = db()->query("SELECT c.*, COUNT(p.id) n FROM cities c JOIN properties p ON p.city_id = c.id AND p.status = 'published'
-        GROUP BY c.id ORDER BY n DESC LIMIT 6")->fetchAll();
+    // Main cities only, each counting its towns too (Soran's listings count for Erbil)
+    $topCities = db()->query("SELECT m.*, COUNT(p.id) n FROM cities m
+        JOIN cities c ON c.id = m.id OR c.parent_id = m.id
+        JOIN properties p ON p.city_id = c.id AND p.status = 'published'
+        WHERE m.parent_id IS NULL GROUP BY m.id ORDER BY n DESC, m.sort LIMIT 6")->fetchAll();
     $offices = db()->query(OFFICE_SELECT . ' ORDER BY o.is_verified DESC, listings DESC LIMIT 8')->fetchAll();
 
     render('home', [

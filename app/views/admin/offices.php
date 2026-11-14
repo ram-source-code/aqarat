@@ -78,10 +78,7 @@ $pending = count(array_filter($items, static fn($o) => $o['activated_at'] === nu
                     </div>
                     <div class="field">
                         <label for="no-city"><?= e(t('city')) ?></label>
-                        <select id="no-city" name="city_id">
-                            <option value=""><?= e(t('choose')) ?></option>
-                            <?php foreach (cities() as $c): ?><option value="<?= (int) $c['id'] ?>"<?= old('city_id') === (string) $c['id'] ? ' selected' : '' ?>><?= e(city_name($c)) ?></option><?php endforeach; ?>
-                        </select>
+                        <?= render_partial('partials/place_select', ['id' => 'no-city', 'name' => 'city_id', 'empty' => t('choose'), 'selected' => (string) old('city_id')]) ?>
                     </div>
                     <div class="field">
                         <label for="no-months"><?= e(t('plan_length')) ?></label>

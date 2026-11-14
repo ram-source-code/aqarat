@@ -14,13 +14,8 @@
             <input id="hs-q" type="search" name="q" placeholder="<?= e(t('keyword_ph')) ?>" maxlength="100">
         </div>
         <div class="field">
-            <label for="hs-city"><?= e(t('city')) ?></label>
-            <select id="hs-city" name="city">
-                <option value=""><?= e(t('all_cities')) ?></option>
-                <?php foreach (cities() as $c): ?>
-                    <option value="<?= (int) $c['id'] ?>"><?= e(city_name($c)) ?></option>
-                <?php endforeach; ?>
-            </select>
+            <label for="hs-city"><?= e(t('where')) ?></label>
+            <?= render_partial('partials/place_select', ['mode' => 'search', 'id' => 'hs-city', 'name' => 'place', 'empty' => t('all_cities')]) ?>
         </div>
         <div class="field">
             <label for="hs-type"><?= e(t('type')) ?></label>

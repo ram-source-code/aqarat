@@ -3,7 +3,7 @@
 $f = $filters;
 $query = array_filter($f, static fn($v) => $v !== null && $v !== '' && !($v === 'newest'));
 unset($query['office']);
-$activeCount = count(array_diff_key($query, ['sort' => 1, 'q' => 1]));
+$activeCount = count(array_diff_key($query, ['sort' => 1, 'q' => 1, 'town' => 1]));      // a city + town is one place
 $chip = static function (array $set) use ($query, $viewMode): string {
     $q = array_merge($query, $set);
     foreach ($set as $k => $v) {
@@ -26,7 +26,7 @@ $isOn = static fn(string $k, $v) => ($query[$k] ?? null) === $v;
             <?php elseif ($f['purpose'] === 'rent'): ?><?= e(t('props_for_rent')) ?>
             <?php else: ?><?= e(t('nav_listings')) ?><?php endif; ?>
         </h1>
-        <p class="muted" role="status"><?= e(t('results_count', ['n' => number_format($pg['total'])])) ?></p>
+        <p class="muted" role="status"><?= e(t('results_count', ['n' => number_format($pg['total'])])) ?><?php if ($f['city']): ?> · <?= e(place_label($f)) ?><?php endif; ?></p>
     </div>
     <div class="view-toggle" role="group" aria-label="<?= e(t('view_mode')) ?>">
         <a href="<?= e(url('properties', $query)) ?>"<?= $viewMode === 'list' ? ' aria-current="page"' : '' ?>><svg aria-hidden="true"><use href="#i-grid"></use></svg><?= e(t('list')) ?></a>
@@ -34,6 +34,38 @@ $isOn = static fn(string $k, $v) => ($query[$k] ?? null) === $v;
     </div>
 </div>
 
+<?php
+// Places as one-tap chips: main cities → (city itself | its towns), so nobody has to open the filter sheet to pick one.
+$placeBase = array_diff_key($query, ['city' => 1, 'town' => 1, 'district' => 1, 'page' => 1]) + ($viewMode === 'map' ? ['view' => 'map'] : []);
+$placeUrl = static fn(array $set) => url('properties', $placeBase + $set);
+$liveN = live_counts_by_city();
+?>
+<nav class="container quick-chips place-chips scroll-x" aria-label="<?= e(t('where')) ?>">
+    <?php if (!$f['city']): ?>
+        <?php foreach (main_cities() as $m):
+            $cnt = array_sum(array_map(static fn($i) => (int) ($liveN[$i] ?? 0), city_scope((int) $m['id']))); ?>
+            <a class="qchip" href="<?= e($placeUrl(['city' => (int) $m['id']])) ?>"><svg aria-hidden="true"><use href="#i-pin"></use></svg><?= e(city_name($m)) ?><span class="qchip-n"><?= $cnt ?></span></a>
+        <?php endforeach; ?>
+    <?php else: $main = city_by_id($f['city']); ?>
+        <a class="qchip" aria-current="true" href="<?= e($placeUrl([])) ?>">
+            <svg aria-hidden="true"><use href="#i-pin"></use></svg><?= e(city_name($main)) ?>
+            <svg class="qchip-x" aria-hidden="true"><use href="#i-x"></use></svg><span class="visually-hidden"><?= e(t('all_cities')) ?></span>
+        </a>
+        <?php if ($f['town']): ?>
+            <a class="qchip" aria-current="true" href="<?= e($placeUrl(['city' => $f['city']])) ?>">
+                <?= e($f['town'] === $f['city'] ? t('city_centre', ['city' => city_name($main)]) : city_name(city_by_id($f['town']))) ?>
+                <svg class="qchip-x" aria-hidden="true"><use href="#i-x"></use></svg><span class="visually-hidden"><?= e(t('all_of_city', ['city' => city_name($main)])) ?></span>
+            </a>
+        <?php elseif (city_towns((int) $f['city'])): ?>
+            <span class="qchip-sep" aria-hidden="true"></span>
+            <a class="qchip" href="<?= e($placeUrl(['town' => $f['city']])) ?>"><?= e(t('city_centre', ['city' => city_name($main)])) ?><span class="qchip-n"><?= (int) ($liveN[$f['city']] ?? 0) ?></span></a>
+            <?php $towns = city_towns((int) $f['city']); usort($towns, static fn($a, $b) => ((int) ($liveN[$b['id']] ?? 0)) <=> ((int) ($liveN[$a['id']] ?? 0)) ?: strcmp(city_name($a), city_name($b)));
+            foreach (array_filter($towns, static fn($tw) => !empty($liveN[$tw['id']])) as $tw): ?>
+                <a class="qchip" href="<?= e($placeUrl(['town' => (int) $tw['id']])) ?>"><?= e(city_name($tw)) ?><span class="qchip-n"><?= (int) ($liveN[$tw['id']] ?? 0) ?></span></a>
+            <?php endforeach; ?>
+        <?php endif; ?>
+    <?php endif; ?>
+</nav>
 <nav class="container quick-chips scroll-x" aria-label="<?= e(t('quick_filters')) ?>">
     <?php if ($f['near'] !== ''): ?>
         <a class="qchip qchip-near" aria-current="true" href="<?= e(url('properties', array_diff_key($query, ['near' => 1, 'r' => 1, 'sort' => 1]) + ($viewMode === 'map' ? ['view' => 'map'] : []))) ?>">
@@ -89,15 +121,11 @@ $isOn = static fn(string $k, $v) => ($query[$k] ?? null) === $v;
                 <?php endforeach; ?>
             </fieldset>
             <div class="field">
-                <label for="f-city"><?= e(t('city')) ?></label>
-                <select id="f-city" name="city">
-                    <option value=""><?= e(t('all_cities')) ?></option>
-                    <?php foreach (cities() as $c): ?>
-                        <option value="<?= (int) $c['id'] ?>" <?= $f['city'] === (int) $c['id'] ? 'selected' : '' ?>><?= e(city_name($c)) ?></option>
-                    <?php endforeach; ?>
-                </select>
+                <label for="f-city"><?= e(t('where')) ?></label>
+                <?= render_partial('partials/place_select', ['mode' => 'search', 'id' => 'f-city', 'name' => 'place', 'empty' => t('all_cities'),
+                    'selected' => $f['town'] ? 't' . $f['town'] : ($f['city'] ? 'c' . $f['city'] : '')]) ?>
             </div>
-            <?php $cityDistricts = $f['city'] ? (districts_by_city()[$f['city']] ?? []) : []; ?>
+            <?php $cityDistricts = ($f['town'] ?: $f['city']) ? (districts_by_city()[$f['town'] ?: $f['city']] ?? []) : []; ?>
             <div class="field" data-district-field<?= $cityDistricts ? '' : ' hidden' ?>>
                 <label for="f-district"><?= e(t('field_district')) ?></label>
                 <select id="f-district" name="district" data-districts="<?= e(districts_json()) ?>" data-city-select="f-city">

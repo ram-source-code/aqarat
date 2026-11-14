@@ -326,6 +326,9 @@ function input_int(string $key, ?int $default = null, ?array $src = null): ?int
 {
     $src ??= $_POST + $_GET;
     $v = $src[$key] ?? null;
+    if (is_int($v)) {
+        return $v;          // filters read back from JSON (saved searches) are already numbers
+    }
     if (!is_string($v) || $v === '') {
         return $default;
     }
@@ -536,10 +539,101 @@ const RENT_PERIODS = ['monthly', 'yearly', 'daily'];
 const PROPERTY_FEATURES = ['parking', 'elevator', 'generator', 'solar', 'water_tank', 'garden', 'balcony', 'pool', 'ac', 'kitchen', 'security', 'gym', 'basement', 'roof', 'mountain_view', 'gated'];
 const PROPERTY_STATUSES = ['pending', 'published', 'rejected', 'sold', 'expired'];
 
+/** Every place, main cities first in their usual order, each followed by its towns. */
 function cities(): array
 {
     static $c = null;
-    return $c ??= db()->query('SELECT * FROM cities ORDER BY name_en')->fetchAll();
+    if ($c === null) {
+        $rows = db()->query('SELECT * FROM cities ORDER BY sort, name_en')->fetchAll();
+        $c = [];
+        foreach ($rows as $r) {
+            if ($r['parent_id'] === null) {
+                $c[] = $r;
+                foreach ($rows as $t) {
+                    if ((int) $t['parent_id'] === (int) $r['id']) {
+                        $c[] = $t;
+                    }
+                }
+            }
+        }
+        foreach ($rows as $r) {                 // a town whose main city was deleted still shows
+            if ($r['parent_id'] !== null && !in_array($r, $c, true)) {
+                $c[] = $r;
+            }
+        }
+    }
+    return $c;
+}
+
+function city_by_id(?int $id): ?array
+{
+    foreach (cities() as $c) {
+        if ((int) $c['id'] === $id) {
+            return $c;
+        }
+    }
+    return null;
+}
+
+/** The main cities (no parent), in their usual order. */
+function main_cities(): array
+{
+    return array_values(array_filter(cities(), static fn($c) => $c['parent_id'] === null || city_by_id((int) $c['parent_id']) === null));
+}
+
+/** Towns that belong to a main city. */
+function city_towns(int $mainId): array
+{
+    return array_values(array_filter(cities(), static fn($c) => (int) $c['parent_id'] === $mainId));
+}
+
+/** The main city a place belongs to (itself if it is one). */
+function city_main(?int $id): ?array
+{
+    $c = city_by_id($id);
+    if ($c && $c['parent_id'] !== null && ($p = city_by_id((int) $c['parent_id']))) {
+        return $p;
+    }
+    return $c;
+}
+
+/** Which city ids a search for this place covers: a main city covers its towns too. */
+function city_scope(int $id): array
+{
+    $c = city_by_id($id);
+    if (!$c) {
+        return [$id];
+    }
+    return $c['parent_id'] === null ? [$id, ...array_map(static fn($t) => (int) $t['id'], city_towns($id))] : [$id];
+}
+
+/** Live listings per city id (one query per request). */
+function live_counts_by_city(): array
+{
+    static $n = null;
+    return $n ??= db()->query("SELECT city_id, COUNT(*) FROM properties WHERE status = 'published' AND city_id IS NOT NULL GROUP BY city_id")->fetchAll(PDO::FETCH_KEY_PAIR);
+}
+
+/** "Erbil" (city and its towns), "Erbil city" (the city itself) or "Soran" — for labels and titles. */
+function place_label(array $f): string
+{
+    $town = city_by_id(isset($f['town']) ? (int) $f['town'] : null);
+    if ($town) {
+        return $town['parent_id'] === null ? t('city_centre', ['city' => city_name($town)]) : city_name($town);
+    }
+    return city_name(city_by_id(isset($f['city']) ? (int) $f['city'] : null));
+}
+
+/** {mainId: [[id, name, isCentre]]} for the place pickers: the city itself first, then its towns A–Z. */
+function city_towns_json(): string
+{
+    $out = [];
+    foreach (main_cities() as $m) {
+        $towns = array_map(static fn($t) => [(int) $t['id'], city_name($t)], city_towns((int) $m['id']));
+        usort($towns, static fn($a, $b) => strcmp($a[1], $b[1]));
+        $out[(int) $m['id']] = [[(int) $m['id'], t('city_centre', ['city' => city_name($m)])], ...$towns];
+    }
+    return json_encode((object) $out, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 }
 
 function city_name(?array $row): string

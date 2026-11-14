@@ -208,6 +208,23 @@ domain root (crawlers only read robots.txt there). Set `AQARAT_APP_URL` so share
 - **Price drops.** Lowering a price shows a *Price dropped N%* badge and the old price for 30 days, and sends one
   push to people who saved the listing or whose saved search matches (not again for small cuts within 3 days).
 
+## Places: main cities, towns, neighbourhoods
+Places come in three levels, the way people here think of them:
+- **Main cities:** Erbil, Sulaymaniyah, Duhok, Halabja and Kirkuk.
+- **Towns:** each belongs to one main city. For example, Soran, Koya and Shaqlawa belong to Erbil; Ranya, Kalar and Chamchamal to Sulaymaniyah; Zakho, Akre and Amedi to Duhok.
+- **Neighbourhoods** within each place (below).
+
+The list is in `KURDISTAN_CITIES` (`app/models.php`), and *Admin → Cities* adds more, with "Belongs to" for a town.
+
+**How people pick a place:**
+- One picker everywhere, grouped by main city:
+  - in search, each group offers **All of Erbil** (the city and its towns), **Erbil city**, then the towns, with live listing counts;
+  - in the listing and office forms, it offers the city itself and its towns.
+- On the results page, the main cities are one-tap chips. Tapping one shows the city itself and its towns that have listings; a chip with × steps back.
+- A main city's page (`/city/erbil`), the home page counts and the offices filter all include its towns.
+
+Old links that put a town in `city=` still mean just that town.
+
 ## Neighbourhoods
 *Admin → Cities → Neighbourhoods* holds each city's neighbourhoods in Kurdish, Arabic and English. The
 *Suggestions* list shows what offices typed most often, with one-tap **Add**; adding a neighbourhood links the

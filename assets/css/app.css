@@ -1330,3 +1330,12 @@ dialog:modal { overscroll-behavior: contain; }
 /* No photo yet: the drawn house with its sale board, not a generic image icon */
 .card-media-empty .art-spot { inline-size: min(62%, 220px); block-size: auto; aspect-ratio: 160 / 100; opacity: 1; }
 .gallery-empty .art-spot { inline-size: min(46%, 260px); block-size: auto; aspect-ratio: 160 / 100; }
+/* Places: main cities as headings, towns under them (admin) */
+.table .row-main td { font-weight: 600; background: var(--surface-2); }
+.town-indent { color: var(--text-muted); margin-inline-end: 4px; }
+.city-add { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+/* Place chips: the number of live listings sits quietly after the name */
+.qchip-n { font-size: .8em; color: var(--text-muted); margin-inline-start: 6px; font-variant-numeric: tabular-nums; }
+.qchip[aria-current="true"] .qchip-n { color: inherit; opacity: .8; }
+.place-chips { padding-block-end: 0; }
+.place-chips + .quick-chips { padding-block-start: 6px; }

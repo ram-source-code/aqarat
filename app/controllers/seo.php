@@ -99,7 +99,8 @@ function sitemap_xml(): void
     $o = absolute_origin();
     $urls = [[$o . url('/'), null], [$o . url('properties'), null], [$o . url('offices'), null],
              [$o . url('privacy'), '2026-11-03'], [$o . url('terms'), '2026-11-03']];
-    foreach (db()->query("SELECT DISTINCT c.slug FROM cities c JOIN properties p ON p.city_id = c.id AND p.status = 'published'") as $c) {
+    foreach (db()->query("SELECT c.slug FROM cities c WHERE c.id IN (SELECT city_id FROM properties WHERE status = 'published')
+            OR c.id IN (SELECT t.parent_id FROM cities t JOIN properties p ON p.city_id = t.id AND p.status = 'published')") as $c) {
         $urls[] = [$o . url('city/' . $c['slug']), null];
     }
     foreach (db()->query("SELECT o.id FROM offices o JOIN users u ON u.id = o.user_id AND u.status = 'active' WHERE o.activated_at IS NOT NULL") as $r) {

@@ -469,6 +469,13 @@ function migrations(): array
         ALTER TABLE payments ADD COLUMN kind TEXT NOT NULL DEFAULT 'plan';
         ALTER TABLE payments ADD COLUMN property_id INTEGER REFERENCES properties(id) ON DELETE SET NULL;
         SQL,
+        // v10 — places in two levels: main cities, and the towns that belong to each (Soran → Erbil, Zakho → Duhok …)
+        static function (PDO $pdo): void {
+            $pdo->exec('ALTER TABLE cities ADD COLUMN parent_id INTEGER REFERENCES cities(id) ON DELETE SET NULL');
+            $pdo->exec('ALTER TABLE cities ADD COLUMN sort INTEGER NOT NULL DEFAULT 1000');
+            $pdo->exec('CREATE INDEX idx_cities_parent ON cities(parent_id)');
+            seed_cities();
+        },
     ];
 }
 

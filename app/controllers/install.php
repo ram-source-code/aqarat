@@ -3,23 +3,6 @@ declare(strict_types=1);
 
 /* Guided, automatic setup. Every page redirects here until an administrator exists. */
 
-const KURDISTAN_CITIES = [
-    ['هەولێر', 'أربيل', 'Erbil'], ['سلێمانی', 'السليمانية', 'Sulaymaniyah'], ['دهۆک', 'دهوك', 'Duhok'],
-    ['هەڵەبجە', 'حلبجة', 'Halabja'], ['کەرکووک', 'كركوك', 'Kirkuk'], ['زاخۆ', 'زاخو', 'Zakho'],
-    ['سۆران', 'سوران', 'Soran'], ['ڕانیە', 'رانية', 'Ranya'], ['کۆیە', 'كويسنجق', 'Koya'],
-    ['شەقڵاوە', 'شقلاوة', 'Shaqlawa'], ['کەلار', 'كلار', 'Kalar'], ['ئاکرێ', 'عقرة', 'Akre'],
-    ['چەمچەماڵ', 'جمجمال', 'Chamchamal'], ['ئامێدی', 'العمادية', 'Amedi'],
-];
-
-function seed_cities(): void
-{
-    $ins = db()->prepare('INSERT INTO cities (name_ku, name_ar, name_en, slug) VALUES (?,?,?,?)
-        ON CONFLICT(slug) DO UPDATE SET name_ku = excluded.name_ku, name_ar = excluded.name_ar');
-    foreach (KURDISTAN_CITIES as [$ku, $ar, $en]) {
-        $ins->execute([$ku, $ar, $en, trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($en)), '-')]);
-    }
-}
-
 function admin_exists(): bool
 {
     static $yes = false;
