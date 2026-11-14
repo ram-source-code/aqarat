@@ -21,7 +21,7 @@ $n = static function (array $ids) use ($mode, $counts): string {
     foreach ($ids as $i) {
         $sum += (int) ($counts[$i] ?? 0);
     }
-    return ' (' . $sum . ')';
+    return $sum > 0 ? ' (' . $sum . ')' : '';   // empty places show just their name — a list of "(0)" reads as noise
 };
 $opt = static function (string $value, string $label) use ($selected): string {
     return '<option value="' . e($value) . '"' . ($value === $selected ? ' selected' : '') . '>' . e($label) . '</option>';
