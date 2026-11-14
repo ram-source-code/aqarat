@@ -199,14 +199,27 @@ final class Pen
     }
 
     /** Render as inline SVG: one <path> per layer; colours come from CSS classes (art-ink, art-light, …). */
-    public function svg(int $w, int $h, string $class, string $label = ''): string
+    /**
+     * @param array<string, string> $before markup to place just before a layer (e.g. a painted wash under the ink)
+     * @param string $defs <defs> content (clip paths)
+     */
+    public function svg(int $w, int $h, string $class, string $label = '', array $before = [], string $defs = ''): string
     {
         $out = '<svg class="art ' . $class . '" viewBox="0 0 ' . $w . ' ' . $h . '" xmlns="http://www.w3.org/2000/svg"'
             . ($label !== '' ? ' role="img" aria-label="' . htmlspecialchars($label, ENT_QUOTES) . '"' : ' aria-hidden="true" focusable="false"') . '>';
+        if ($defs !== '') {
+            $out .= '<defs>' . $defs . '</defs>';
+        }
         foreach ($this->layers as $layer => $ds) {
-            $out .= '<path class="art-' . $layer . '" d="' . implode('', $ds) . '"/>';
+            $out .= ($before[$layer] ?? '') . '<path class="art-' . $layer . '" d="' . implode('', $ds) . '"/>';
         }
         return $out . '</svg>';
+    }
+
+    /** The path data of one layer (to reuse a figure's outline as a clip path). */
+    public function layerPath(string $layer): string
+    {
+        return implode('', $this->layers[$layer] ?? []);
     }
 
     /** Standalone SVG file with fixed colours (for CSS backgrounds, where currentColor can't reach). */

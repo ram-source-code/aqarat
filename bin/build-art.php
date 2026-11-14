@@ -6,7 +6,7 @@ declare(strict_types=1);
  *   assets/img/kilim.svg           the woven-band ornament (fixed colours, used as a CSS background)
  *   assets/img/gul.svg, ribbon.svg the kilim medallion (section headings) and the slim band under the header
  *
- *   php bin/build-art.php
+ *   php bin/build-art.php      (the hero's watercolour layer: php bin/paint-hero.php)
  *
  * References: Erbil Citadel — an oval tell whose "wall" is a ring of house façades with false arched windows,
  * rounded buttresses and diamond/triangle brickwork, ramps up to the gates (UNESCO 1437). Mudhafaria minaret —
@@ -174,7 +174,15 @@ foreach ([20, 120, 300, 560, 720, 940, 1030, 1185] as $tx) {
 }
 
 kurdish_man($p, 828, $G);
-$write('skyline', $p->svg(1200, 300, 'art-skyline', ''));
+// The watercolour (bin/paint-hero.php) goes under the ink: once over the background fills, and once more, clipped to
+// the man, over the paper that hides the Citadel's lines behind him. Light and dark versions; CSS shows one.
+$wash = static fn(string $extra = ''): string =>
+    '<image class="art-wash art-wash-light" href="<?= e(asset(\'img/hero-wash.webp\')) ?>" x="0" y="0" width="1200" height="300" preserveAspectRatio="none"' . $extra . '/>'
+    . '<image class="art-wash art-wash-dark" href="<?= e(asset(\'img/hero-wash-dark.webp\')) ?>" x="0" y="0" width="1200" height="300" preserveAspectRatio="none"' . $extra . '/>';
+$write('skyline', $p->svg(1200, 300, 'art-skyline', '', [
+    'ink'   => $wash(),
+    'shade' => '<g clip-path="url(#hero-man)">' . $wash() . '</g>',
+], '<clipPath id="hero-man"><path d="' . $p->layerPath('paper') . '"/></clipPath>'));
 
 /**
  * A Kurdish man in everyday traditional dress, welcoming you home: right hand on the heart (the Kurdish

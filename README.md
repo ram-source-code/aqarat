@@ -132,6 +132,14 @@ sketches for "how it works", empty states and the error page are drawn with a ha
   - woven کڵاش on his feet.
 
   He has his hand on his heart in the Kurdish welcome, and a house key in the other hand, under the words "بەخێربێن بۆ ماڵەوە".
+- **Hand-painted, not just drawn:** under the ink lies a watercolour layer, painted at build time by `bin/paint-hero.php` (GD, seeded, no libraries).
+  - Washes are laid in multiply in two passes, with wandering edges, a darker rim and a slight offset from the ink.
+  - Foreground shapes are lifted out first, so their colours stay clean.
+  - Graded skies, a soft glow round the sun, and fine grain where the paper took paint.
+  - Earthy colours, with saffron as the one bright accent.
+  - It is saved as transparent WebP: 1800×450, about 62 KB light and 34 KB dark.
+  - It sits inside the SVG, so it scales and crops exactly with the lines; a second copy is clipped to the man.
+  - No JavaScript, so nothing delays the first paint.
 - **Kilim motifs run through every page:** a woven ribbon under the header, a gul medallion before section headings (`assets/img/gul.svg`, `ribbon.svg`), and the kilim band above the footer.
 - **The palette follows the flag:** pine green, gypsum white, madder red and saffron sun.
 **Demo photos are sketches too:** `--demo` (and the installer's demo option) draws every listing photo as an

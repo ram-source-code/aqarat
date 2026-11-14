@@ -1362,3 +1362,12 @@ dialog:modal { overscroll-behavior: contain; }
 }
 .hero-welcome { margin: 0 0 -10px; font-family: var(--font-text); font-size: 1.05rem; color: var(--accent); display: inline-flex; align-items: center; gap: 8px; }
 .hero-welcome::before { content: ""; inline-size: 1em; block-size: 1em; background: url("../img/gul.svg") no-repeat center / contain; }
+/* The hero's watercolour (bin/paint-hero.php) lies under the ink; the flat grey cloth shading steps aside for it */
+.art-skyline .art-shade { display: none; }
+.art-wash-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .art-wash-light { display: none; }
+    :root:not([data-theme="light"]) .art-wash-dark { display: inline; }
+}
+:root[data-theme="dark"] .art-wash-light { display: none; }
+:root[data-theme="dark"] .art-wash-dark { display: inline; }
