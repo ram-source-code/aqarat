@@ -4,6 +4,7 @@ declare(strict_types=1);
  * Draws the site's hand-drawn illustrations with bin/art/pen.php and writes them as SVG:
  *   app/views/partials/art/*.php   inline SVG (ink follows the theme colour via CSS)
  *   assets/img/kilim.svg           the woven-band ornament (fixed colours, used as a CSS background)
+ *   assets/img/gul.svg, ribbon.svg the kilim medallion (section headings) and the slim band under the header
  *
  *   php bin/build-art.php
  *
@@ -23,141 +24,280 @@ $write = static function (string $name, string $svg) use ($root): void {
     echo str_pad($name, 12) . number_format(strlen($svg) / 1024, 1) . " KB\n";
 };
 
-/* ───────────── Erbil skyline (hero horizon) ───────────── */
+/* ───────────── Erbil, the hero horizon: the Citadel, the Kurdistan sun, a Kurdish man welcoming you home ───────────── */
 $p = new Pen(1437);
-$G = 250;                                                        // ground line
-// Zagros ridge behind everything, light
-$ridge = [[0, 158], [48, 132], [92, 146], [150, 104], [205, 128], [262, 92], [318, 120], [372, 102], [430, 134], [500, 110],
-          [560, 128], [640, 96], [700, 118], [760, 88], [830, 112], [900, 98], [960, 124], [1030, 90], [1100, 116], [1160, 100], [1200, 112]];
-$p->curve($ridge, 'light', 1, 1.2);
-foreach ([[150, 104], [262, 92], [640, 96], [760, 88], [1030, 90]] as [$x, $y]) {   // a few slope strokes
+$G = 285;                                                        // ground line (viewBox 1200 × 300)
+// Zagros ridge (Safeen, Pirmam) behind everything, light
+$ridge = [[0, 176], [60, 150], [118, 162], [180, 126], [246, 148], [310, 118], [372, 142], [440, 124], [520, 150], [600, 132],
+          [680, 150], [760, 116], [840, 140], [905, 124], [980, 146], [1050, 118], [1120, 140], [1200, 126]];
+$p->curve($ridge, 'far', 1, 1.2);
+foreach ([[180, 126], [310, 118], [760, 116], [1050, 118]] as [$x, $y]) {
     for ($i = 1; $i <= 4; $i++) {
-        $p->line($x + $i * 7, $y + $i * 6, $x + $i * 7 + 9, $y + $i * 6 + 14, 'light', 1);
+        $p->line($x + $i * 7, $y + $i * 6, $x + $i * 7 + 9, $y + $i * 6 + 14, 'far', 1);
     }
 }
-// the tell (mound): sloping sides, flat top
-$mound = [[70, $G], [118, 222], [162, 186], [196, 170], [418, 166], [640, 168], [676, 186], [722, 222], [770, $G]];
-$p->curve($mound, 'ink', 2, 0.8);
-$p->hatch([[96, $G], [150, 196], [196, 172], [204, 208], [178, $G]], 62, 7, 'light', 0.85);          // west slope
-$p->hatch([[640, 170], [700, 210], [748, $G], [668, $G], [646, 214]], 118, 7, 'light', 0.85);         // east slope
-// ramp up to the gate
-$p->line(330, $G, 404, 172, 'ink', 2);
-$p->line(352, $G, 424, 172, 'ink', 1);
-// ring of house façades on top
-$x = 198;
-$houses = [[38, 30], [52, 24], [30, 34], [46, 27], [58, 22], [0, 0], [42, 28], [56, 25], [34, 33], [50, 26], [40, 30], [44, 23]];
-foreach ($houses as $i => [$w, $h]) {
-    if ($w === 0) {                                              // the Grand Gate
-        $p->rect($x, 120, 16, 48, 'ink');
-        $p->rect($x + 36, 120, 16, 48, 'ink');
-        $p->line($x + 16, 132, $x + 36, 132, 'ink');
-        $p->pointedArch($x + 18, 168, 16, 30, 'ink', 2);
-        $p->hatch([[$x + 20, 166], [$x + 20, 150], [$x + 26, 140], [$x + 32, 150], [$x + 32, 166]], 90, 2.6, 'ink', 0.95);
-        foreach ([$x + 4, $x + 40] as $tx) {
-            $p->roundArch($tx, 134, 8, 9, 'ink');                // tower windows
+// buildings stand in front of the mountains: paper behind the Citadel, the minaret and the towers
+$p->fill([[88, 285], [160, 228], [214, 106], [436, 104], [436, 66], [494, 66], [494, 104], [686, 104], [738, 228], [812, 285]], 'backdrop');
+$p->fill([[961, 285], [961, 202], [968, 96], [1002, 92], [1009, 202], [1009, 285]], 'backdrop');
+$p->fill([[1044, 285], [1044, 150], [1096, 150], [1096, 116], [1140, 116], [1140, 176], [1196, 176], [1196, 285]], 'backdrop');
+
+// The Kurdistan sun (Roj): a disc with 21 rays, rising over the Citadel
+$sx = 560; $sy = 58;
+$p->ellipse($sx, $sy, 16, 16, 'sun', 2);
+$p->hatch(array_map(fn($k) => [$sx + cos($k / 14 * M_PI * 2) * 13, $sy + sin($k / 14 * M_PI * 2) * 13], range(0, 13)), 35, 3.6, 'sun', 0.95);
+for ($k = 0; $k < 21; $k++) {
+    $a = -M_PI / 2 + $k * 2 * M_PI / 21;
+    $b1 = [$sx + cos($a - 0.075) * 21, $sy + sin($a - 0.075) * 21];
+    $b2 = [$sx + cos($a + 0.075) * 21, $sy + sin($a + 0.075) * 21];
+    $tip = [$sx + cos($a) * 33, $sy + sin($a) * 33];
+    $p->poly([$b1, $tip, $b2], false, 'sun', 1);
+}
+
+// The Citadel: a high oval tell with steep glacis, crowned all round by a wall of house façades
+$mound = [[88, $G], [126, 266], [160, 228], [184, 186], [200, 158], [214, 152], [676, 152], [692, 158], [712, 186], [738, 228], [772, 266], [812, $G]];
+$p->curve($mound, 'ink', 2, 0.7);
+$p->hatch([[106, $G], [150, 240], [182, 192], [204, 156], [214, 182], [196, 240], [178, $G]], 64, 6, 'light', 0.85);   // west glacis
+$p->hatch([[676, 156], [700, 170], [730, 222], [790, $G], [716, $G], [698, 222], [686, 182]], 116, 6, 'light', 0.85);  // east glacis
+// ramp from the town straight up to the South Gate, with its low walls
+$p->line(414, $G, 438, 152, 'ink', 2);
+$p->line(486, $G, 462, 152, 'ink', 2);
+$p->hatch([[416, $G - 2], [440, 154], [460, 154], [484, $G - 2]], 0, 9, 'light', 0.9);
+// the façades: tall, flat-roofed, small windows above, false pointed arches and rounded buttresses below
+$x = 214;
+$fac = [[30, 40], [36, 46], [26, 38], [40, 44], [32, 36], [36, 42], [0, 0], [34, 44], [28, 38], [40, 46], [30, 40], [38, 36], [32, 44], [26, 40]];
+foreach ($fac as $i => [$w, $h]) {
+    if ($w === 0) {                                              // the South (Grand) Gate: two round towers, a tall arched portal
+        $g0 = $x;
+        foreach ([$g0, $g0 + 46] as $tx) {
+            $p->roundArch($tx, 152, 16, 74, 'ink', 2);
+            $p->line($tx, 92, $tx + 16, 92, 'light', 1);
+            for ($cy = 100; $cy < 146; $cy += 14) {
+                $p->rect($tx + 6, $cy, 4, 7, 'light', 1);       // arrow slits
+            }
         }
-        $x += 52;
+        $p->rect($g0 + 16, 72, 30, 80, 'ink');
+        for ($cx = $g0 + 16; $cx < $g0 + 46; $cx += 6) {          // crenellations
+            $p->rect($cx, 66, 4, 6, 'ink', 1);
+        }
+        $p->pointedArch($g0 + 21, 152, 20, 46, 'ink', 2);
+        $p->hatch([[$g0 + 23, 150], [$g0 + 23, 128], [$g0 + 31, 112], [$g0 + 39, 128], [$g0 + 39, 150]], 90, 2.4, 'ink', 0.95);
+        $p->line($g0 + 16, 98, $g0 + 46, 98, 'light', 1);        // inscription band
+        $x += 62;
         continue;
     }
-    $top = 168 - $h;
+    $top = 152 - $h;
     $p->line($x, $top, $x + $w, $top + mt_rand(-1, 1), 'ink');  // parapet
-    $p->line($x + $w, $top, $x + $w, 168, 'ink', 1);
+    $p->line($x + $w, $top, $x + $w, 152, 'ink', 1);
     if ($i === 0) {
-        $p->line($x, $top, $x, 168, 'ink');
+        $p->line($x, $top + 2, $x, 152, 'ink');
     }
-    // false arched windows / doors
-    $n = $w > 45 ? 3 : 2;
-    $ww = 6;
+    for ($wx = $x + 5; $wx < $x + $w - 6; $wx += 9) {            // upper row: small square windows
+        $p->rect($wx, $top + 6, 4, 6, 'light', 1);
+    }
+    $n = $w > 33 ? 3 : 2;                                        // lower: false pointed arches
     for ($k = 0; $k < $n; $k++) {
-        $wx = $x + ($w / ($n + 1)) * ($k + 1) - $ww / 2;
-        $p->pointedArch($wx, $top + $h * 0.62, $ww, $h * 0.38, 'ink');
+        $p->pointedArch($x + ($w / ($n + 1)) * ($k + 1) - 3, 150, 6, $h * 0.42, 'ink');
     }
-    // rounded buttresses (often three per façade)
-    if ($i % 3 === 1) {
-        foreach ([0.18, 0.5, 0.82] as $f) {
+    if ($i % 3 === 1) {                                          // rounded buttresses
+        foreach ([0.2, 0.8] as $f) {
             $bx = $x + $w * $f;
-            $p->curve([[$bx - 2.5, 168], [$bx - 2.5, $top + $h * 0.7], [$bx, $top + $h * 0.62], [$bx + 2.5, $top + $h * 0.7], [$bx + 2.5, 168]], 'ink', 1, 0.3);
+            $p->curve([[$bx - 2.5, 152], [$bx - 2.5, $top + $h * 0.62], [$bx, $top + $h * 0.55], [$bx + 2.5, $top + $h * 0.62], [$bx + 2.5, 152]], 'ink', 1, 0.3);
         }
     }
-    // diamond brickwork band
-    if ($i % 4 === 3) {
-        for ($dx = $x + 5; $dx < $x + $w - 5; $dx += 8) {
-            $p->poly([[$dx, $top + 5], [$dx + 3, $top + 2], [$dx + 6, $top + 5], [$dx + 3, $top + 8]], true, 'light', 1);
+    if ($i % 4 === 2) {                                          // diamond brickwork band
+        for ($dx = $x + 4; $dx < $x + $w - 5; $dx += 7) {
+            $p->poly([[$dx, $top + 18], [$dx + 3, $top + 15], [$dx + 6, $top + 18], [$dx + 3, $top + 21]], true, 'light', 1);
         }
     }
     $x += $w;
 }
-// Mudhafaria minaret
-$mx = 900;
-$p->rect($mx - 24, 176, 48, $G - 176, 'ink');                    // octagonal base (front view: three faces)
-$p->line($mx - 11, 178, $mx - 11, $G - 2, 'ink', 1);
-$p->line($mx + 11, 178, $mx + 11, $G - 2, 'ink', 1);
-foreach ([[$mx - 22, 9], [$mx - 7, 14], [$mx + 13, 9]] as [$fx, $fw]) {   // two tiers of pointed niches per face
-    $p->pointedArch($fx, 210, $fw - 1, 22, 'ink');
-    $p->pointedArch($fx, 242, $fw - 1, 22, 'ink');
+
+// Mudhafaria (Choli) minaret: octagonal base, two tiers of niches, balcony, tapering hazarbaf shaft, top lost
+$mx = 985;
+$p->rect($mx - 24, 210, 48, $G - 210, 'ink');
+$p->line($mx - 11, 212, $mx - 11, $G - 2, 'ink', 1);
+$p->line($mx + 11, 212, $mx + 11, $G - 2, 'ink', 1);
+foreach ([[$mx - 22, 9], [$mx - 7, 14], [$mx + 13, 9]] as [$fx, $fw]) {
+    $p->pointedArch($fx, 244, $fw - 1, 22, 'ink');
+    $p->pointedArch($fx, 278, $fw - 1, 22, 'ink');
 }
-$p->line($mx - 24, 186, $mx + 24, 186, 'light', 1);              // the inscription band
-$p->rect($mx - 30, 168, 60, 8, 'ink');                           // balcony
+$p->line($mx - 24, 220, $mx + 24, 220, 'light', 1);
+$p->rect($mx - 30, 202, 60, 8, 'ink');
 for ($bx = $mx - 26; $bx < $mx + 28; $bx += 6) {
-    $p->line($bx, 170, $bx, 174, 'light', 1);
+    $p->line($bx, 204, $bx, 208, 'light', 1);
 }
-$shaft = [[$mx - 17, 168], [$mx - 12, 62], [$mx - 6, 58], [$mx - 1, 63], [$mx + 4, 57], [$mx + 12, 61], [$mx + 17, 168]];
-$p->line($mx - 17, 168, $mx - 12, 62, 'ink');
-$p->line($mx + 17, 168, $mx + 12, 61, 'ink');
-$p->poly([[$mx - 12, 62], [$mx - 6, 58], [$mx - 1, 63], [$mx + 4, 57], [$mx + 12, 61]], false, 'ink', 1);   // the lost top
-$p->hatch($shaft, 58, 11, 'light', 0.75);                         // hazarbaf criss-cross, loosely
+$shaft = [[$mx - 17, 202], [$mx - 12, 96], [$mx - 6, 92], [$mx - 1, 97], [$mx + 4, 91], [$mx + 12, 95], [$mx + 17, 202]];
+$p->line($mx - 17, 202, $mx - 12, 96, 'ink');
+$p->line($mx + 17, 202, $mx + 12, 95, 'ink');
+$p->poly([[$mx - 12, 96], [$mx - 6, 92], [$mx - 1, 97], [$mx + 4, 91], [$mx + 12, 95]], false, 'ink', 1);
+$p->hatch($shaft, 58, 11, 'light', 0.75);
 $p->hatch($shaft, 122, 11, 'light', 0.75);
-// new apartment blocks and a tower crane (Erbil keeps building)
-foreach ([[958, 150, 54], [1020, 118, 50], [1078, 168, 62]] as [$bx, $by, $bw]) {
+
+// today's Erbil: new towers and a crane
+foreach ([[1044, 150, 46], [1096, 116, 44], [1146, 176, 50]] as [$bx, $by, $bw]) {
     $p->rect($bx, $by, $bw, $G - $by, 'ink');
     for ($wy = $by + 10; $wy < $G - 14; $wy += 16) {
-        for ($wx = $bx + 7; $wx < $bx + $bw - 9; $wx += 13) {
+        for ($wx = $bx + 6; $wx < $bx + $bw - 8; $wx += 12) {
             if (mt_rand(0, 9) > 1) {
                 $p->rect($wx, $wy, 6, 8, 'light', 1);
             }
         }
     }
 }
-$cx = 1166;
-$p->line($cx, $G, $cx, 34, 'ink');
-$p->line($cx + 8, $G, $cx + 8, 34, 'ink');
-for ($cy = 46; $cy < $G - 6; $cy += 14) {
-    $p->line($cx, $cy, $cx + 8, $cy + 12, 'light', 1);
+$p->line(1124, 116, 1124, 52, 'ink', 1);
+$p->line(1132, 116, 1132, 52, 'ink', 1);
+$p->line(1060, 52, 1196, 52, 'ink');
+for ($jx = 1066; $jx < 1192; $jx += 12) {
+    $p->line($jx, 52, $jx + 6, 58, 'light', 1);
 }
-$p->line(1046, 34, 1198, 34, 'ink');
-$p->line(1046, 42, 1166, 42, 'ink', 1);
-for ($jx = 1054; $jx < 1162; $jx += 12) {
-    $p->line($jx, 34, $jx + 6, 42, 'light', 1);
-}
-$p->line(1066, 42, 1066, 96, 'ink', 1);                           // hook
-$p->rect(1061, 96, 10, 7, 'ink', 1);
-$p->rect(1178, 36, 16, 10, 'ink', 1);                             // counterweight
-$p->hatch([[1178, 36], [1194, 36], [1194, 46], [1178, 46]], 90, 3, 'light', 1);
-// poplars
-foreach ([[44, 0.9], [60, 1.1], [792, 1.0], [808, 0.8], [940, 0.85]] as [$tx, $s]) {
-    $h = 64 * $s;
+$p->line(1076, 58, 1076, 96, 'ink', 1);
+
+// poplars and birds
+foreach ([[38, 0.95], [58, 1.15], [918, 0.9], [936, 1.1], [1196, 0.8]] as [$tx, $s]) {
+    $h = 66 * $s;
     $p->ellipse($tx, $G - 14 - $h / 2, 7 * $s, $h / 2, 'ink', 1);
     $p->line($tx, $G, $tx, $G - 12, 'ink', 1);
     $p->line($tx, $G - 16, $tx, $G - $h + 2, 'light', 1);
 }
-// the sun (saffron), and a few birds
-$p->ellipse(1000, 58, 24, 24, 'sun', 2);
-$p->hatch(array_map(fn($k) => [1000 + cos($k / 12 * M_PI * 2) * 19, 58 + sin($k / 12 * M_PI * 2) * 19], range(0, 11)), 35, 4.2, 'sun', 0.95);
-foreach ([[560, 48, 7], [584, 60, 5], [600, 42, 6]] as [$bx, $by, $bs]) {
+foreach ([[690, 40, 7], [712, 54, 5], [730, 36, 6]] as [$bx, $by, $bs]) {
     $p->curve([[$bx - $bs, $by - 2], [$bx - $bs / 2, $by - 4], [$bx, $by]], 'ink', 1, 0.2);
     $p->curve([[$bx, $by], [$bx + $bs / 2, $by - 4], [$bx + $bs, $by - 2]], 'ink', 1, 0.2);
 }
-// ground, with a few tufts
 $ground = [];
 for ($gx = 0; $gx <= 1200; $gx += 60) {
     $ground[] = [$gx, $G + (($gx / 60) % 3 - 1) * 0.8];
 }
 $p->curve($ground, 'ink', 2, 0.6);
-foreach ([20, 120, 260, 470, 690, 845, 1010, 1185] as $tx) {
+foreach ([20, 120, 300, 560, 720, 940, 1030, 1185] as $tx) {
     $p->line($tx, $G, $tx - 3, $G - 6, 'light', 1);
     $p->line($tx + 3, $G, $tx + 4, $G - 7, 'light', 1);
 }
-$write('skyline', $p->svg(1200, 260, 'art-skyline'));
+
+kurdish_man($p, 828, $G);
+$write('skyline', $p->svg(1200, 300, 'art-skyline', ''));
+
+/**
+ * A Kurdish man in everyday traditional dress, welcoming you home: right hand on the heart (the Kurdish
+ * "bi xêr hatî" gesture), a house key in the other. Jamana wrapped as a turban with its fringe; kawa (short
+ * jacket) over a wide pshtên (sash) wound round the waist; very wide sharwal gathered at the ankles; white
+ * woven klash on the feet. Drawn front-on, about 170 units tall, feet on ($cx, $g).
+ */
+function kurdish_man(Pen $p, float $cx, float $g): void
+{
+    $P = static fn(float $dx, float $h): array => [$cx + $dx, $g - $h];
+    $pts = static fn(array $list): array => array_map(static fn($q) => $P($q[0], $q[1]), $list);
+    $ln = static function (float $x1, float $h1, float $x2, float $h2, string $layer = 'fig-ink', int $passes = 2) use ($p, $P): void {
+        [$a, $b] = $P($x1, $h1);
+        [$c, $d] = $P($x2, $h2);
+        $p->line($a, $b, $c, $d, $layer, $passes);
+    };
+    // Proportions: about 7½ heads tall. Ground 0, ankle 10, sash 86–102, shoulders 136, chin 146, top of jamana 172.
+
+    // paper behind the figure, so the Citadel's lines don't run through him
+    $p->fill($pts([[-12, 173], [12, 173], [15, 150], [30, 138], [40, 126], [44, 92], [38, 70], [34, 12], [24, 0], [-24, 0], [-34, 12], [-38, 70], [-42, 100], [-36, 132], [-15, 150]]), 'paper');
+
+    // sharwal: full and loose from the sash, falling to the ankles where it is gathered; crotch low
+    $outerL = [[-24, 86], [-28, 70], [-29.5, 50], [-27, 30], [-21, 17], [-15, 11]];
+    $outerR = array_map(static fn($q) => [-$q[0], $q[1]], $outerL);
+    $p->fill($pts([...$outerL, [-6, 11], [0, 28], [6, 11], ...array_reverse($outerR)]), 'shade');
+    $p->curve($pts($outerL), 'fig-ink', 2, 0.4);
+    $p->curve($pts($outerR), 'fig-ink', 2, 0.4);
+    $p->curve($pts([[-6, 10], [-3, 22], [0, 28], [3, 22], [6, 10]]), 'fig-ink', 1, 0.3);
+    foreach ([[-17, -11, -5], [5, 11, 17]] as [$a, $m, $b]) {                    // gathered cuffs
+        $p->curve($pts([[$a, 12], [$m, 9], [$b, 12]]), 'fig-ink', 1, 0.2);
+        $ln($a + 1, 15, $b - 1, 15, 'fig-light', 1);
+    }
+    foreach ([[-26, 78, -27, 44, -19, 18], [-14, 82, -16, 48, -11, 18], [14, 82, 16, 48, 11, 18], [26, 78, 27, 44, 19, 18]] as $f) {   // long folds
+        $p->curve($pts([[$f[0], $f[1]], [$f[2], $f[3]], [$f[4], $f[5]]]), 'fig-light', 1, 0.5);
+    }
+
+    // klash: white woven cotton shoes with a slightly pointed toe
+    foreach ([[-1, -11], [1, 11]] as [$d, $ox]) {
+        $p->poly($pts([[$ox - 7 * $d, 1], [$ox - 7 * $d, 8], [$ox + 6 * $d, 8], [$ox + 13 * $d, 2], [$ox - 7 * $d, 1]]), false, 'fig-ink', 1);
+        $p->hatch($pts([[$ox - 6 * $d, 7], [$ox + 5 * $d, 7], [$ox + 9 * $d, 3], [$ox - 6 * $d, 3]]), 90, 2, 'fig-light', 0.9);
+    }
+
+    // pshtên: a wide sash wound round the waist, its fringed end hanging at the side
+    $sash = $pts([[-25, 86], [25, 86], [26, 102], [-26, 102]]);
+    $p->fill($sash, 'paper');
+    $p->poly($sash, true, 'fig-ink', 1);
+    $ln(-25, 91, 25, 91, 'fig-light', 1);
+    $ln(-26, 97, 26, 97, 'fig-light', 1);
+    $p->hatch($sash, 60, 4, 'fig-red', 0.9);
+    $p->hatch($sash, 120, 8, 'fig-red', 0.7);
+    $tail = $pts([[-23, 88], [-17, 88], [-18, 66], [-25, 67]]);
+    $p->fill($tail, 'paper');
+    $p->poly($tail, true, 'fig-ink', 1);
+    $p->hatch($tail, 60, 4, 'fig-red', 0.9);
+    for ($fx = -25; $fx <= -18; $fx += 1.8) {
+        $ln($fx, 67, $fx - 0.4, 61, 'fig-red', 1);
+    }
+
+    // kawa: short jacket, open at the front over the shirt, tucked into the sash
+    $jacket = $pts([[-27, 134], [-7, 138], [0, 126], [7, 138], [27, 134], [26, 102], [-26, 102]]);
+    $p->fill($jacket, 'shade');
+    $p->curve($pts([[-27, 134], [-27, 118], [-26, 102]]), 'fig-ink', 2, 0.3);
+    $p->curve($pts([[27, 134], [27, 118], [26, 102]]), 'fig-ink', 2, 0.3);
+    $p->poly($pts([[-7, 138], [-3, 120], [-4, 102]]), false, 'fig-ink', 1);       // lapels
+    $p->poly($pts([[7, 138], [3, 120], [4, 102]]), false, 'fig-ink', 1);
+    $p->curve($pts([[-27, 134], [-17, 138], [-7, 139]]), 'fig-ink', 1, 0.2);       // shoulders
+    $p->curve($pts([[27, 134], [17, 138], [7, 139]]), 'fig-ink', 1, 0.2);
+    $p->curve($pts([[-3.5, 137], [0, 133], [3.5, 137]]), 'fig-light', 1, 0.2);     // shirt collar
+
+    // his right arm (viewer's left): down to the elbow, then across, the hand flat on his heart
+    $p->fill($pts([[-27, 134], [-35, 112], [-31, 102], [-4, 116], [-2, 124], [-25, 118]]), 'shade');
+    $p->curve($pts([[-27, 134], [-34, 118], [-34, 104]]), 'fig-ink', 2, 0.3);      // outer upper arm
+    $p->curve($pts([[-24, 122], [-26, 114], [-27, 108]]), 'fig-ink', 1, 0.3);      // inner upper arm
+    $p->curve($pts([[-34, 104], [-20, 110], [-2, 119]]), 'fig-ink', 2, 0.3);       // forearm, lower edge
+    $p->curve($pts([[-27, 108], [-15, 116], [-3, 125]]), 'fig-ink', 1, 0.3);       // forearm, upper edge
+    $hand = $pts([[-3, 126], [6, 127], [9, 122], [7, 117], [-2, 117]]);              // the hand on the heart
+    $p->fill($hand, 'paper');
+    $p->poly($hand, true, 'fig-ink', 1);
+    $ln(0, 124, 7, 124.5, 'fig-light', 1);
+    $ln(0, 121, 7.5, 121, 'fig-light', 1);
+
+    // his left arm: down at his side, holding a house key
+    $p->fill($pts([[27, 134], [35, 112], [36, 84], [29, 84], [29, 110], [25, 118]]), 'shade');
+    $p->curve($pts([[27, 134], [34, 114], [36, 86]]), 'fig-ink', 2, 0.3);
+    $p->curve($pts([[25, 118], [29, 106], [29.5, 86]]), 'fig-ink', 1, 0.3);
+    $p->ellipse($cx + 33, $g - 81, 4.5, 5, 'fig-ink', 1);
+    $p->ellipse($cx + 34, $g - 71, 3.2, 3.2, 'fig-sun', 2);                        // the key, in saffron
+    $ln(34, 67.8, 34, 53, 'fig-sun', 2);
+    $ln(34, 57, 38, 57, 'fig-sun', 1);
+    $ln(34, 54, 37, 54, 'fig-sun', 1);
+
+    // head: face, moustache, a kind look
+    $face = $pts([[-8.5, 158], [8.5, 158], [9.5, 150], [6, 142], [0, 140], [-6, 142], [-9.5, 150]]);
+    $p->fill($face, 'paper');
+    $p->curve($pts([[-8.5, 158], [-9.5, 150], [-6, 143], [0, 140], [6, 143], [9.5, 150], [8.5, 158]]), 'fig-ink', 2, 0.25);
+    $ln(-2.5, 140.5, -2.5, 137.5, 'fig-ink', 1);                                   // neck
+    $ln(2.5, 140.5, 2.5, 137.5, 'fig-ink', 1);
+    $p->curve($pts([[-6, 154], [-4.5, 155], [-2.5, 154]]), 'fig-ink', 1, 0.1);   // eyebrows
+    $p->curve($pts([[2.5, 154], [4.5, 155], [6, 154]]), 'fig-ink', 1, 0.1);
+    $p->curve($pts([[-5.5, 151.5], [-4.3, 150.8], [-3, 151.5]]), 'fig-ink', 1, 0.05);   // eyes, smiling
+    $p->curve($pts([[3, 151.5], [4.3, 150.8], [5.5, 151.5]]), 'fig-ink', 1, 0.05);
+    $ln(0, 151, -0.8, 147, 'fig-light', 1);                                        // nose
+    $p->fill($pts([[-5.5, 146], [0, 147], [5.5, 146], [4.8, 144.6], [0, 145.7], [-4.8, 144.6]]), 'fig-ink-fill');   // moustache
+    $p->curve($pts([[-2.4, 143.4], [0, 142.8], [2.4, 143.4]]), 'fig-light', 1, 0.05);
+
+    // jamana: the patterned headscarf wound as a turban, fringe over the brow, its end behind the ear
+    $turban = $pts([[-11, 157], [-12, 163], [-9, 169], [0, 172], [9, 169], [12, 163], [11, 157]]);
+    $p->fill($turban, 'paper');
+    $p->curve($turban, 'fig-ink', 2, 0.25);
+    $ln(-11, 157, 11, 157, 'fig-ink', 1);
+    $p->curve($pts([[-11.5, 161], [0, 164], [11.5, 161]]), 'fig-ink', 1, 0.2);     // the wound folds
+    $p->curve($pts([[-10, 166], [0, 169], [10, 166]]), 'fig-ink', 1, 0.2);
+    $p->hatch($turban, 45, 2.6, 'fig-light', 0.85);                                // its woven check
+    $p->hatch($turban, 135, 2.6, 'fig-light', 0.85);
+    for ($fx = -9; $fx <= 9; $fx += 2) {                                           // fringe over the brow
+        $ln($fx, 157, $fx + 0.3, 155, 'fig-ink', 1);
+    }
+    $p->curve($pts([[11, 162], [14.5, 156], [14, 147]]), 'fig-ink', 1, 0.2);       // the end behind the ear
+    for ($fy = 148; $fy <= 156; $fy += 2.2) {
+        $ln(14.3, $fy, 16.5, $fy - 0.8, 'fig-light', 1);
+    }
+}
+
 
 /* ───────────── Kilim band (repeats horizontally) ───────────── */
 $k = new Pen(52, 0.7);
@@ -184,6 +324,30 @@ foreach ([6, $W - 6] as $sx) {                                    // little cros
 }
 file_put_contents("$root/assets/img/kilim.svg", $k->svgFile($W, 36, ['ink' => '#1f5641', 'red' => '#b4322a', 'sun' => '#d89a1e'], ['ink' => 1.3, 'red' => 1.1, 'sun' => 1.3]));
 echo "kilim.svg   " . number_format(filesize("$root/assets/img/kilim.svg") / 1024, 1) . " KB\n";
+
+/* ───────────── Gul: the kilim medallion (diamond, hooks, a heart) — before section headings ───────────── */
+$m = new Pen(212, 0.6);
+$m->poly([[14, 2], [26, 14], [14, 26], [2, 14]], true, 'red', 1);                        // outer diamond
+$m->poly([[14, 7], [21, 14], [14, 21], [7, 14]], true, 'ink', 1);                          // inner diamond
+$m->hatch([[14, 10], [18, 14], [14, 18], [10, 14]], 45, 1.6, 'sun', 1);                    // its saffron heart
+foreach ([[14, 2, 0, -1], [26, 14, 1, 0], [14, 26, 0, 1], [2, 14, -1, 0]] as [$hx, $hy, $dx, $dy]) {   // hooks at the points
+    $m->line($hx, $hy, $hx + $dx * 2 + $dy * 3, $hy + $dy * 2 - $dx * 3, 'red', 1);
+}
+file_put_contents("$root/assets/img/gul.svg", $m->svgFile(28, 28, ['ink' => '#2f7a55', 'red' => '#b4322a', 'sun' => '#d89a1e'], ['ink' => 1.4, 'red' => 1.4, 'sun' => 1.2]));
+echo "gul.svg     " . number_format(filesize("$root/assets/img/gul.svg") / 1024, 1) . " KB\n";
+
+/* ───────────── Ribbon: a slim woven band (zigzag + small diamonds) under the site header ───────────── */
+$r = new Pen(77, 0.5);
+$RW = 120;
+for ($zx = 0; $zx < $RW; $zx += 10) {
+    $r->line($zx, 7, $zx + 5, 2, 'red', 1);
+    $r->line($zx + 5, 2, $zx + 10, 7, 'red', 1);
+}
+for ($dx = 15; $dx < $RW; $dx += 30) {
+    $r->poly([[$dx, 1], [$dx + 3, 4.5], [$dx, 8], [$dx - 3, 4.5]], true, 'sun', 1);
+}
+file_put_contents("$root/assets/img/ribbon.svg", $r->svgFile($RW, 9, ['red' => '#b4322a', 'sun' => '#d89a1e'], ['red' => 1.1, 'sun' => 1.1]));
+echo "ribbon.svg  " . number_format(filesize("$root/assets/img/ribbon.svg") / 1024, 1) . " KB\n";
 
 /* ───────────── Spot illustrations: how it works, empty states, not found ───────────── */
 // 1 — search: three little houses, a magnifier over one

@@ -42,6 +42,7 @@ return [
     'keyword_ph' => 'District, street, description…',
     'city' => 'City',
     'all_cities' => 'All cities',
+    'welcome_home' => 'Welcome home',
     'where' => 'City or town',
     'all_of_city' => 'All of :city',
     'city_centre' => ':city city',

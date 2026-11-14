@@ -1,5 +1,6 @@
 <section class="hero" aria-labelledby="hero-h">
     <div class="container hero-inner">
+        <p class="hero-welcome"><?= e(t('welcome_home')) ?></p>
         <h1 id="hero-h" class="hero-title"><?= e(t('hero_question')) ?></h1>
         <div class="hero-skyline"><?= render_partial('partials/art/skyline') ?></div>
         <?php if ($topCities): ?>

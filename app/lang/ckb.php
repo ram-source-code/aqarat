@@ -74,6 +74,7 @@ return [
     'keyword_ph' => 'گەڕەک، پڕۆژە، وەسف…',
     'city' => 'شار',
     'all_cities' => 'هەموو شارەکان',
+    'welcome_home' => 'بەخێربێن بۆ ماڵەوە',
     'where' => 'شار یان شارۆچکە',
     'all_of_city' => 'هەموو ناوچەکانی :city',
     'city_centre' => 'شاری :city',

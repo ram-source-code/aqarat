@@ -46,6 +46,7 @@ return [
     'keyword_ph' => 'حي، شارع، وصف…',
     'city' => 'المدينة',
     'all_cities' => 'كل المدن',
+    'welcome_home' => 'أهلاً بك في بيتك',
     'where' => 'المدينة أو البلدة',
     'all_of_city' => 'كل مناطق :city',
     'city_centre' => 'مدينة :city',

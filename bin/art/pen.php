@@ -185,6 +185,19 @@ final class Pen
         }
     }
 
+    /**
+     * A filled area (no outline): 'paper' hides what is behind a foreground figure, 'shade'/'cloth' tint it.
+     * @param array<int, array{0: float, 1: float}> $pts
+     */
+    public function fill(array $pts, string $layer = 'paper'): void
+    {
+        $d = 'M' . self::n($pts[0][0]) . ' ' . self::n($pts[0][1]);
+        for ($i = 1, $c = count($pts); $i < $c; $i++) {
+            $d .= 'L' . self::n($pts[$i][0]) . ' ' . self::n($pts[$i][1]);
+        }
+        $this->add($layer, $d . 'Z');
+    }
+
     /** Render as inline SVG: one <path> per layer; colours come from CSS classes (art-ink, art-light, …). */
     public function svg(int $w, int $h, string $class, string $label = ''): string
     {

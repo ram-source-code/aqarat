@@ -120,6 +120,20 @@ Mudhafaria minaret, the Zagros line, new blocks and a crane), a Kurdish kilim ba
 sketches for "how it works", empty states and the error page are drawn with a hand-drawn pen
 (`bin/art/pen.php`: double, slightly disagreeing strokes, overshoot and uneven hatching). Change a drawing in
 `bin/build-art.php` and run `php bin/build-art.php`; the output is plain SVG whose ink follows the theme colour.
+**Kurdish through and through:**
+- **The hero** shows Erbil as it is:
+  - the Citadel as a high oval tell, crowned by its ring of house fronts, with the South Gate's towers and its ramp;
+  - the Mudhafaria minaret;
+  - the Kurdistan sun rising over the Citadel, with its 21 rays.
+- **In front stands a Kurdish man in traditional dress:**
+  - a fringed جامانە wound as a turban;
+  - a کەوا over a wide پشتێن;
+  - full شەڕواڵ gathered at the ankles;
+  - woven کڵاش on his feet.
+
+  He has his hand on his heart in the Kurdish welcome, and a house key in the other hand, under the words "بەخێربێن بۆ ماڵەوە".
+- **Kilim motifs run through every page:** a woven ribbon under the header, a gul medallion before section headings (`assets/img/gul.svg`, `ribbon.svg`), and the kilim band above the footer.
+- **The palette follows the flag:** pine green, gypsum white, madder red and saffron sun.
 **Demo photos are sketches too:** `--demo` (and the installer's demo option) draws every listing photo as an
 ink-and-watercolour sketch with GD alone (`app/sketch.php`, scenes in `app/sketch_scenes.php`), in real perspective
 and true to how property here looks: stone-clad villas with a columned porch, iron gate and rooftop water tanks,
