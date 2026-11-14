@@ -76,12 +76,7 @@
             <div class="grid-2">
                 <div class="field">
                     <label for="city_id"><?= e(t('city')) ?></label>
-                    <select id="city_id" name="city_id">
-                        <option value=""><?= e(t('choose')) ?></option>
-                        <?php foreach (cities() as $c): ?>
-                            <option value="<?= (int) $c['id'] ?>" <?= $v('city_id') === (string) $c['id'] ? 'selected' : '' ?>><?= e(city_name($c)) ?></option>
-                        <?php endforeach; ?>
-                    </select>
+                    <?= render_partial('partials/place_select', ['id' => 'city_id', 'name' => 'city_id', 'empty' => t('choose'), 'selected' => (string) $v('city_id')]) ?>
                 </div>
                 <div class="field">
                     <label for="address"><?= e(t('field_address')) ?></label>

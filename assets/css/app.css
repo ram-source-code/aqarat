@@ -1310,12 +1310,22 @@ dialog:modal { overscroll-behavior: contain; }
 .art-light { stroke: currentColor; stroke-width: 1; opacity: .5; }
 .art-sun { stroke: var(--saffron); stroke-width: 1.6; }
 .art-red { stroke: var(--danger); stroke-width: 1.2; }
+/* fills: "paper" hides what is behind a foreground figure; "shade" is a light wash of ink for cloth */
+.art-paper, .art-backdrop { fill: var(--bg); stroke: none; }
+.art-far { stroke: currentColor; stroke-width: 1; opacity: .45; }
+.art-shade { fill: currentColor; opacity: .09; stroke: none; }
+.art-fig-ink-fill { fill: currentColor; stroke: none; }
+/* the figure is drawn on its own layers, after the fills that sit behind it */
+.art-fig-ink { stroke: currentColor; stroke-width: 1.5; }
+.art-fig-light { stroke: currentColor; stroke-width: 1; opacity: .5; }
+.art-fig-sun { stroke: var(--saffron); stroke-width: 1.6; }
+.art-fig-red { stroke: var(--danger); stroke-width: 1.2; }
 .hero-skyline { inline-size: 100%; direction: ltr; margin-block: -6px -10px; }
-.art-skyline { inline-size: 100%; block-size: auto; aspect-ratio: 1200 / 260; }
-/* Phones: crop to the Citadel and the minaret, drawn large, rather than the whole panorama shrunk */
+.art-skyline { inline-size: 100%; block-size: auto; aspect-ratio: 1200 / 300; }
+/* Phones: crop to the Citadel gate, the sun and the man welcoming you, drawn large, not the whole panorama shrunk */
 @media (max-width: 600px) {
-    .hero-skyline { overflow: hidden; block-size: 124px; position: relative; margin-inline: calc(-1 * var(--gutter)); inline-size: calc(100% + 2 * var(--gutter)); }
-    .art-skyline { position: absolute; inset-block-end: 0; inline-size: 520px; max-inline-size: none; left: 50%; transform: translateX(-41.5%); }
+    .hero-skyline { overflow: hidden; block-size: 175px; position: relative; margin-inline: calc(-1 * var(--gutter)); inline-size: calc(100% + 2 * var(--gutter)); }
+    .art-skyline { position: absolute; inset-block-end: 0; inline-size: 700px; max-inline-size: none; left: 50%; transform: translateX(-53.5%); }
 }
 .how-steps .art-spot { inline-size: 132px; block-size: auto; aspect-ratio: 160 / 100; margin-block: 4px 6px; }
 .empty-state .art-spot { inline-size: 150px; block-size: auto; aspect-ratio: 160 / 100; opacity: 1; }
@@ -1330,3 +1340,34 @@ dialog:modal { overscroll-behavior: contain; }
 /* No photo yet: the drawn house with its sale board, not a generic image icon */
 .card-media-empty .art-spot { inline-size: min(62%, 220px); block-size: auto; aspect-ratio: 160 / 100; opacity: 1; }
 .gallery-empty .art-spot { inline-size: min(46%, 260px); block-size: auto; aspect-ratio: 160 / 100; }
+/* Places: main cities as headings, towns under them (admin) */
+.table .row-main td { font-weight: 600; background: var(--surface-2); }
+.town-indent { color: var(--text-muted); margin-inline-end: 4px; }
+.city-add { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+/* Place chips: the number of live listings sits quietly after the name */
+.qchip-n { font-size: .8em; color: var(--text-muted); margin-inline-start: 6px; font-variant-numeric: tabular-nums; }
+.qchip[aria-current="true"] .qchip-n { color: inherit; opacity: .8; }
+.place-chips { padding-block-end: 0; }
+.place-chips + .quick-chips { padding-block-start: 6px; }
+/* ---------- Kurdish identity, woven through: kilim gul before section headings, a woven ribbon under the header ---------- */
+.section-title:not(:has(.title-icon))::before {
+    content: ""; display: inline-block; inline-size: 1.05em; block-size: 1.05em; vertical-align: -0.12em;
+    margin-inline-end: 10px; background: url("../img/gul.svg") no-repeat center / contain;
+}
+.site-header { border-block-end: 0 !important; }
+.site-header::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: -6px; block-size: 6px; background: url("../img/ribbon.svg") repeat-x 0 0 / auto 6px; pointer-events: none; }
+@media (max-width: 600px) {
+    .art-skyline .art-ink, .art-skyline .art-fig-ink { stroke-width: 1.2; }
+    .art-skyline .art-light, .art-skyline .art-fig-light { stroke-width: .8; }
+}
+.hero-welcome { margin: 0 0 -10px; font-family: var(--font-text); font-size: 1.05rem; color: var(--accent); display: inline-flex; align-items: center; gap: 8px; }
+.hero-welcome::before { content: ""; inline-size: 1em; block-size: 1em; background: url("../img/gul.svg") no-repeat center / contain; }
+/* The hero's watercolour (bin/paint-hero.php) lies under the ink; the flat grey cloth shading steps aside for it */
+.art-skyline .art-shade { display: none; }
+.art-wash-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .art-wash-light { display: none; }
+    :root:not([data-theme="light"]) .art-wash-dark { display: inline; }
+}
+:root[data-theme="dark"] .art-wash-light { display: none; }
+:root[data-theme="dark"] .art-wash-dark { display: inline; }

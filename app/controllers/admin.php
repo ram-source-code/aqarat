@@ -161,7 +161,8 @@ function admin_user_update(int $id): void
 function admin_cities(): void
 {
     require_admin();
-    $rows = db()->query('SELECT c.*, (SELECT COUNT(*) FROM properties p WHERE p.city_id = c.id) n FROM cities c ORDER BY c.name_en')->fetchAll();
+    $n = db()->query('SELECT city_id, COUNT(*) FROM properties GROUP BY city_id')->fetchAll(PDO::FETCH_KEY_PAIR);
+    $rows = array_map(static fn($c) => $c + ['n' => (int) ($n[$c['id']] ?? 0)], cities());
     render('admin/cities', ['pageTitle' => t('admin_cities') . ' — ' . app_name(), 'items' => $rows, 'active' => 'admin_cities']);
 }
 
@@ -176,8 +177,10 @@ function admin_city_create(): void
         with_old(compact('ar', 'en'), ['name_en' => t('v_required')]);
         redirect(url('admin/cities'));
     }
-    $stmt = db()->prepare('INSERT OR IGNORE INTO cities (name_ku, name_ar, name_en, slug) VALUES (?,?,?,?)');
-    $stmt->execute([$ku, $ar, $en, $slug]);
+    $parent = city_by_id(input_int('parent_id'));
+    $parentId = $parent && $parent['parent_id'] === null ? (int) $parent['id'] : null;      // towns sit under a main city only
+    $stmt = db()->prepare('INSERT OR IGNORE INTO cities (name_ku, name_ar, name_en, slug, parent_id) VALUES (?,?,?,?,?)');
+    $stmt->execute([$ku, $ar, $en, $slug, $parentId]);
     admin_log('city.add', $en);
     flash($stmt->rowCount() ? 'success' : 'error', $stmt->rowCount() ? t('city_added') : t('city_exists'));
     redirect(url('admin/cities'));

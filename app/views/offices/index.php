@@ -10,12 +10,7 @@
         </div>
         <div class="field">
             <label for="oc" class="visually-hidden"><?= e(t('city')) ?></label>
-            <select id="oc" name="city">
-                <option value=""><?= e(t('all_cities')) ?></option>
-                <?php foreach (cities() as $c): ?>
-                    <option value="<?= (int) $c['id'] ?>" <?= $city === (int) $c['id'] ? 'selected' : '' ?>><?= e(city_name($c)) ?></option>
-                <?php endforeach; ?>
-            </select>
+            <?= render_partial('partials/place_select', ['mode' => 'scope', 'id' => 'oc', 'name' => 'city', 'empty' => t('all_cities'), 'selected' => (string) ($city ?? '')]) ?>
         </div>
         <button class="btn btn-primary" type="submit"><svg aria-hidden="true"><use href="#i-search"></use></svg><?= e(t('search')) ?></button>
     </form>

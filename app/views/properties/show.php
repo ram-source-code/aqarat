@@ -16,7 +16,10 @@ $isLive = $p['status'] === 'published';
         <ol>
             <li><a href="<?= e(url('/')) ?>"><?= e(t('nav_home')) ?></a></li>
             <li><a href="<?= e(url('properties', ['purpose' => $p['purpose']])) ?>"><?= e(t('purpose_' . $p['purpose'])) ?></a></li>
-            <?php if ($p['city_id']): ?><li><a href="<?= e(url('properties', ['purpose' => $p['purpose'], 'city' => $p['city_id']])) ?>"><?= e(city_name($p)) ?></a></li><?php endif; ?>
+            <?php if ($p['city_id'] && ($pm = city_main((int) $p['city_id']))): ?>
+                <li><a href="<?= e(url('properties', ['purpose' => $p['purpose'], 'city' => (int) $pm['id']])) ?>"><?= e(city_name($pm)) ?></a></li>
+                <?php if ((int) $pm['id'] !== (int) $p['city_id']): ?><li><a href="<?= e(url('properties', ['purpose' => $p['purpose'], 'town' => (int) $p['city_id']])) ?>"><?= e(city_name($p)) ?></a></li><?php endif; ?>
+            <?php endif; ?>
             <li aria-current="page"><?= e(str_limit($p['title'], 40)) ?></li>
         </ol>
     </nav>

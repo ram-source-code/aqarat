@@ -266,7 +266,7 @@
         const city = document.getElementById(target.dataset.citySelect);
         if (!city) return;
         const fill = () => {
-            const list = map[city.value] || [];
+            const list = map[city.value.replace(/^[ct]/, '')] || [];
             if (target.tagName === 'SELECT') {
                 const keep = target.value;
                 target.replaceChildren(target.options[0], ...list.map(([id, name]) => el('option', { value: id, selected: String(id) === keep }, name)));

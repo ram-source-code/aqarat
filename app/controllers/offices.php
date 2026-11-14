@@ -54,8 +54,9 @@ function offices_index(): void
         $args[] = '%' . addcslashes($q, '%_\\') . '%';
     }
     if ($city) {
-        $where[] = 'o.city_id = ?';
-        $args[] = $city;
+        $scope = city_scope((int) $city);                   // Erbil includes offices in Soran, Koya …
+        $where[] = 'o.city_id IN (' . implode(',', array_fill(0, count($scope), '?')) . ')';
+        array_push($args, ...$scope);
     }
     $stmt = db()->prepare(OFFICE_SELECT . ' WHERE ' . implode(' AND ', $where) . ' ORDER BY o.is_verified DESC, listings DESC, o.name LIMIT 200');
     $stmt->execute($args);

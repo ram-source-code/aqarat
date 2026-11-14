@@ -98,12 +98,8 @@ $errs = errors();
                 <div class="grid-2">
                     <div class="field">
                         <label for="f-city_id"><?= e(t('field_city_id')) ?></label>
-                        <select id="f-city_id" name="city_id" required<?= field_aria('city_id') ?>>
-                            <option value=""><?= e(t('choose')) ?></option>
-                            <?php foreach (cities() as $c): ?>
-                                <option value="<?= (int) $c['id'] ?>" <?= (string) $v('city_id') === (string) $c['id'] ? 'selected' : '' ?>><?= e(city_name($c)) ?></option>
-                            <?php endforeach; ?>
-                        </select>
+                        <?= render_partial('partials/place_select', ['id' => 'f-city_id', 'name' => 'city_id', 'required' => true, 'empty' => t('choose'),
+                            'selected' => (string) $v('city_id'), 'attrs' => field_aria('city_id')]) ?>
                         <?= field_error('city_id') ?>
                     </div>
                     <div class="field">

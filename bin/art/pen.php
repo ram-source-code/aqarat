@@ -185,15 +185,41 @@ final class Pen
         }
     }
 
+    /**
+     * A filled area (no outline): 'paper' hides what is behind a foreground figure, 'shade'/'cloth' tint it.
+     * @param array<int, array{0: float, 1: float}> $pts
+     */
+    public function fill(array $pts, string $layer = 'paper'): void
+    {
+        $d = 'M' . self::n($pts[0][0]) . ' ' . self::n($pts[0][1]);
+        for ($i = 1, $c = count($pts); $i < $c; $i++) {
+            $d .= 'L' . self::n($pts[$i][0]) . ' ' . self::n($pts[$i][1]);
+        }
+        $this->add($layer, $d . 'Z');
+    }
+
     /** Render as inline SVG: one <path> per layer; colours come from CSS classes (art-ink, art-light, …). */
-    public function svg(int $w, int $h, string $class, string $label = ''): string
+    /**
+     * @param array<string, string> $before markup to place just before a layer (e.g. a painted wash under the ink)
+     * @param string $defs <defs> content (clip paths)
+     */
+    public function svg(int $w, int $h, string $class, string $label = '', array $before = [], string $defs = ''): string
     {
         $out = '<svg class="art ' . $class . '" viewBox="0 0 ' . $w . ' ' . $h . '" xmlns="http://www.w3.org/2000/svg"'
             . ($label !== '' ? ' role="img" aria-label="' . htmlspecialchars($label, ENT_QUOTES) . '"' : ' aria-hidden="true" focusable="false"') . '>';
+        if ($defs !== '') {
+            $out .= '<defs>' . $defs . '</defs>';
+        }
         foreach ($this->layers as $layer => $ds) {
-            $out .= '<path class="art-' . $layer . '" d="' . implode('', $ds) . '"/>';
+            $out .= ($before[$layer] ?? '') . '<path class="art-' . $layer . '" d="' . implode('', $ds) . '"/>';
         }
         return $out . '</svg>';
+    }
+
+    /** The path data of one layer (to reuse a figure's outline as a clip path). */
+    public function layerPath(string $layer): string
+    {
+        return implode('', $this->layers[$layer] ?? []);
     }
 
     /** Standalone SVG file with fixed colours (for CSS backgrounds, where currentColor can't reach). */

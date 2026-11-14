@@ -5,6 +5,45 @@ declare(strict_types=1);
  * Data access for properties. All SQL uses bound parameters.
  */
 
+/**
+ * Places, the way people here think of them: the main cities (governorate centres) first, each with the towns
+ * that belong to it. [Kurdish, Arabic, English, main city (English) or null]. Neighbourhoods live in `districts`.
+ */
+const KURDISTAN_CITIES = [
+    ['هەولێر', 'أربيل', 'Erbil', null],
+    ['سلێمانی', 'السليمانية', 'Sulaymaniyah', null],
+    ['دهۆک', 'دهوك', 'Duhok', null],
+    ['هەڵەبجە', 'حلبجة', 'Halabja', null],
+    ['کەرکووک', 'كركوك', 'Kirkuk', null],
+    // Erbil
+    ['سۆران', 'سوران', 'Soran', 'Erbil'], ['کۆیە', 'كويسنجق', 'Koya', 'Erbil'], ['شەقڵاوە', 'شقلاوة', 'Shaqlawa', 'Erbil'],
+    ['خەبات', 'خبات', 'Khabat', 'Erbil'], ['چۆمان', 'جومان', 'Choman', 'Erbil'], ['مێرگەسۆر', 'ميركسور', 'Mergasor', 'Erbil'],
+    // Sulaymaniyah
+    ['ڕانیە', 'رانية', 'Ranya', 'Sulaymaniyah'], ['کەلار', 'كلار', 'Kalar', 'Sulaymaniyah'], ['چەمچەماڵ', 'جمجمال', 'Chamchamal', 'Sulaymaniyah'],
+    ['دەربەندیخان', 'دربندخان', 'Darbandikhan', 'Sulaymaniyah'], ['پێنجوێن', 'بنجوين', 'Penjwen', 'Sulaymaniyah'],
+    ['سەید سادق', 'سيد صادق', 'Said Sadiq', 'Sulaymaniyah'], ['قەڵادزێ', 'قلعة دزة', 'Qaladiza', 'Sulaymaniyah'],
+    // Duhok
+    ['زاخۆ', 'زاخو', 'Zakho', 'Duhok'], ['ئاکرێ', 'عقرة', 'Akre', 'Duhok'], ['ئامێدی', 'العمادية', 'Amedi', 'Duhok'],
+    ['سێمێل', 'سميل', 'Semel', 'Duhok'], ['شێخان', 'الشيخان', 'Shekhan', 'Duhok'],
+    // Halabja
+    ['خورماڵ', 'خورمال', 'Khurmal', 'Halabja'], ['بیارە', 'بيارة', 'Byara', 'Halabja'],
+];
+
+/** Create or update the places above (names, which main city a town belongs to, order). Safe to run again. */
+function seed_cities(): void
+{
+    $slug = static fn(string $en): string => trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($en)), '-');
+    $ins = db()->prepare('INSERT INTO cities (name_ku, name_ar, name_en, slug) VALUES (?,?,?,?)
+        ON CONFLICT(slug) DO UPDATE SET name_ku = excluded.name_ku, name_ar = excluded.name_ar');
+    foreach (KURDISTAN_CITIES as [$ku, $ar, $en]) {
+        $ins->execute([$ku, $ar, $en, $slug($en)]);
+    }
+    $set = db()->prepare('UPDATE cities SET parent_id = (SELECT id FROM cities WHERE slug = ?), sort = ? WHERE slug = ?');
+    foreach (KURDISTAN_CITIES as $i => [, , $en, $parent]) {
+        $set->execute([$parent ? $slug($parent) : null, $i, $slug($en)]);
+    }
+}
+
 const PROPERTY_SELECT = "
     SELECT p.*, c.name_ar AS city_ar, c.name_en AS city_en, c.name_ku AS city_ku,
            u.name AS owner_name, u.phone AS owner_phone, u.role AS owner_role,
@@ -39,6 +78,7 @@ function search_filters(array $src): array
         'purpose'   => in_array($src['purpose'] ?? '', PROPERTY_PURPOSES, true) ? $src['purpose'] : '',
         'type'      => in_array($src['type'] ?? '', PROPERTY_TYPES, true) ? $src['type'] : '',
         'city'      => input_int('city', null, $src),
+        'town'      => input_int('town', null, $src),
         'min_price' => input_int('min_price', null, $src),
         'max_price' => input_int('max_price', null, $src),
         'min_area'  => input_int('min_area', null, $src),
@@ -52,6 +92,24 @@ function search_filters(array $src): array
         'near'      => '',
         'r'         => null,
     ];
+    // Places come in two steps: a main city (which covers its towns) and, optionally, one place inside it —
+    // the city itself or one of its towns. Old links that put a town in "city" mean just that town.
+    if (preg_match('/^([ct])(\d{1,9})$/', (string) ($src['place'] ?? ''), $m)) {      // the one-list picker
+        $m[1] === 'c' ? $f['city'] = (int) $m[2] : $f['town'] = (int) $m[2];
+    }
+    $city = city_by_id($f['city']);
+    $town = city_by_id($f['town']);
+    if ($city && $city['parent_id'] !== null && !$town) {
+        $town = $city;
+    }
+    if ($town) {
+        $main = city_main((int) $town['id']);
+        $f['city'] = (int) $main['id'];
+        $f['town'] = (int) $town['id'];
+    } else {
+        $f['city'] = $city ? (int) $city['id'] : null;
+        $f['town'] = null;
+    }
     // Location ("near=lat,lng" + radius r in km) — rounded to ~100 m, never stored by search itself
     if (($pt = parse_near($src['near'] ?? null)) !== null) {
         $f['near'] = near_string($pt[0], $pt[1]);
@@ -75,7 +133,15 @@ function search_where(array $f): array
         $where[] = 'p.id IN (SELECT rowid FROM properties_fts WHERE properties_fts MATCH ?)';
         $args[] = $m;
     }
-    foreach (['purpose' => 'p.purpose = ?', 'type' => 'p.type = ?', 'city' => 'p.city_id = ?', 'district' => 'p.district_id = ?'] as $k => $sql) {
+    if (!empty($f['town'])) {
+        $where[] = 'p.city_id = ?';
+        $args[] = $f['town'];
+    } elseif (!empty($f['city'])) {
+        $scope = city_scope((int) $f['city']);              // a main city includes its towns
+        $where[] = 'p.city_id IN (' . implode(',', array_fill(0, count($scope), '?')) . ')';
+        array_push($args, ...$scope);
+    }
+    foreach (['purpose' => 'p.purpose = ?', 'type' => 'p.type = ?', 'district' => 'p.district_id = ?'] as $k => $sql) {
         if (!empty($f[$k])) {
             $where[] = $sql;
             $args[] = $f[$k];

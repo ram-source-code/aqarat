@@ -120,6 +120,28 @@ Mudhafaria minaret, the Zagros line, new blocks and a crane), a Kurdish kilim ba
 sketches for "how it works", empty states and the error page are drawn with a hand-drawn pen
 (`bin/art/pen.php`: double, slightly disagreeing strokes, overshoot and uneven hatching). Change a drawing in
 `bin/build-art.php` and run `php bin/build-art.php`; the output is plain SVG whose ink follows the theme colour.
+**Kurdish through and through:**
+- **The hero** shows Erbil as it is:
+  - the Citadel as a high oval tell, crowned by its ring of house fronts, with the South Gate's towers and its ramp;
+  - the Mudhafaria minaret;
+  - the Kurdistan sun rising over the Citadel, with its 21 rays.
+- **In front stands a Kurdish man in traditional dress:**
+  - a fringed جامانە wound as a turban;
+  - a کەوا over a wide پشتێن;
+  - full شەڕواڵ gathered at the ankles;
+  - woven کڵاش on his feet.
+
+  He has his hand on his heart in the Kurdish welcome, and a house key in the other hand, under the words "بەخێربێن بۆ ماڵەوە".
+- **Hand-painted, not just drawn:** under the ink lies a watercolour layer, painted at build time by `bin/paint-hero.php` (GD, seeded, no libraries).
+  - Washes are laid in multiply in two passes, with wandering edges, a darker rim and a slight offset from the ink.
+  - Foreground shapes are lifted out first, so their colours stay clean.
+  - Graded skies, a soft glow round the sun, and fine grain where the paper took paint.
+  - Earthy colours, with saffron as the one bright accent.
+  - It is saved as transparent WebP: 1800×450, about 62 KB light and 34 KB dark.
+  - It sits inside the SVG, so it scales and crops exactly with the lines; a second copy is clipped to the man.
+  - No JavaScript, so nothing delays the first paint.
+- **Kilim motifs run through every page:** a woven ribbon under the header, a gul medallion before section headings (`assets/img/gul.svg`, `ribbon.svg`), and the kilim band above the footer.
+- **The palette follows the flag:** pine green, gypsum white, madder red and saffron sun.
 **Demo photos are sketches too:** `--demo` (and the installer's demo option) draws every listing photo as an
 ink-and-watercolour sketch with GD alone (`app/sketch.php`, scenes in `app/sketch_scenes.php`), in real perspective
 and true to how property here looks: stone-clad villas with a columned porch, iron gate and rooftop water tanks,
@@ -207,6 +229,23 @@ domain root (crawlers only read robots.txt there). Set `AQARAT_APP_URL` so share
   listing counts as confirming it.
 - **Price drops.** Lowering a price shows a *Price dropped N%* badge and the old price for 30 days, and sends one
   push to people who saved the listing or whose saved search matches (not again for small cuts within 3 days).
+
+## Places: main cities, towns, neighbourhoods
+Places come in three levels, the way people here think of them:
+- **Main cities:** Erbil, Sulaymaniyah, Duhok, Halabja and Kirkuk.
+- **Towns:** each belongs to one main city. For example, Soran, Koya and Shaqlawa belong to Erbil; Ranya, Kalar and Chamchamal to Sulaymaniyah; Zakho, Akre and Amedi to Duhok.
+- **Neighbourhoods** within each place (below).
+
+The list is in `KURDISTAN_CITIES` (`app/models.php`), and *Admin → Cities* adds more, with "Belongs to" for a town.
+
+**How people pick a place:**
+- One picker everywhere, grouped by main city:
+  - in search, each group offers **All of Erbil** (the city and its towns), **Erbil city**, then the towns, with live listing counts;
+  - in the listing and office forms, it offers the city itself and its towns.
+- On the results page, the main cities are one-tap chips. Tapping one shows the city itself and its towns that have listings; a chip with × steps back.
+- A main city's page (`/city/erbil`), the home page counts and the offices filter all include its towns.
+
+Old links that put a town in `city=` still mean just that town.
 
 ## Neighbourhoods
 *Admin → Cities → Neighbourhoods* holds each city's neighbourhoods in Kurdish, Arabic and English. The

@@ -288,5 +288,22 @@ ok(dev.post(B + '/push/test', json={'endpoint': 'https://fcm.googleapis.com/fcm/
 t = dev.post(B + '/push/test', json={'endpoint': new['endpoint']}, headers=h)
 ok(t.status_code in (200, 502) and t.json().get('message'), 'test notification reports what the push service said: ' + t.json().get('message', ''))
 
+# ── Places: main cities with their towns
+ids = php("echo json_encode(db()->query(\"SELECT slug, id FROM cities WHERE slug IN ('duhok','zakho','erbil','soran')\")->fetchAll(PDO::FETCH_KEY_PAIR));")
+n = lambda qs: int(re.search(r'([\d,]+) (?:results|result)', sess().get(B + '/properties?' + qs).text).group(1).replace(',', ''))
+whole, centre, zakho = n(f"city={ids['duhok']}"), n(f"town={ids['duhok']}"), n(f"town={ids['zakho']}")
+ok(whole == centre + zakho and zakho > 0, f'"All of Duhok" includes Zakho ({whole} = {centre} + {zakho})')
+ok(n(f"city={ids['zakho']}") == zakho and n(f"place=t{ids['zakho']}") == zakho and n(f"place=c{ids['duhok']}") == whole, 'old town links and the one-list picker give the same results')
+home = sess().get(B + '/').text
+ok(re.search(r'<optgroup label="Duhok">.*?All of Duhok.*?Duhok city.*?Zakho', home, re.S) is not None, 'home search lists towns under their main city')
+res = sess().get(B + f"/properties?city={ids['duhok']}").text
+ok(f"town={ids['zakho']}" in res and 'Duhok city' in res, 'results page offers the city itself and its towns as chips')
+ok(php("echo json_encode(search_label(compact_filters(search_filters(['town' => " + str(ids['zakho']) + "]))) === city_name(city_by_id(" + str(ids['zakho']) + ")));") is True, 'labels name the town')
+ok(php("echo json_encode(search_label(compact_filters(search_filters(['city' => '" + str(ids['duhok']) + "', 'max_price' => '300000']))) !== '');") is True, 'label for a saved city search (only set filters stored)')
+# saved searches keep their limits (filters read back from JSON are numbers)
+m = php("echo json_encode(listing_matches_filters(find_property((int) db()->query(\"SELECT id FROM properties WHERE status='published' AND city_id = " + str(ids['erbil']) + " LIMIT 1\")->fetchColumn()), search_filters(json_decode('{\"city\":" + str(ids['duhok']) + "}', true))));")
+ok(m is False, 'a saved Duhok alert does not match an Erbil listing')
+dash = None
+
 print(f'\n{fails} failure(s)')
 sys.exit(1 if fails else 0)

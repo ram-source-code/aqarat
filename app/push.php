@@ -587,7 +587,8 @@ function listing_matches_filters(array $p, array $f): bool
     }
     $usd = (int) $p['price_usd'];
     return !(
-        (!empty($f['city']) && (int) $p['city_id'] !== (int) $f['city'])
+        (!empty($f['town']) && (int) $p['city_id'] !== (int) $f['town'])
+        || (empty($f['town']) && !empty($f['city']) && !in_array((int) $p['city_id'], city_scope((int) $f['city']), true))
         || ($f['min_price'] !== null && $usd < $f['min_price'])
         || ($f['max_price'] !== null && $usd > $f['max_price'])
         || ($f['min_area'] !== null && (float) $p['area'] < $f['min_area'])
@@ -628,10 +629,8 @@ function search_label(array $f): string
     if (!empty($f['purpose'])) { $parts[] = t('purpose_' . $f['purpose']); }
     if (!empty($f['type'])) { $parts[] = t('type_' . $f['type']); }
     if (!empty($f['city'])) {
-        foreach (cities() as $c) {
-            if ((int) $c['id'] === (int) $f['city']) { $parts[] = city_name($c); }
-        }
-        foreach (districts_by_city()[(int) $f['city']] ?? [] as $d) {
+        $parts[] = place_label($f);
+        foreach (districts_by_city()[(int) (($f['town'] ?? null) ?: $f['city'])] ?? [] as $d) {
             if (!empty($f['district']) && (int) $d['id'] === (int) $f['district']) { $parts[] = district_name($d); }
         }
     }
