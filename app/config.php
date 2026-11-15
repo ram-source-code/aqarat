@@ -57,7 +57,6 @@ $config = [
     'default_lang'    => $env('LANG', $lc('default_lang', 'ckb')),          // ckb = Kurdish (Sorani)
     'timezone'        => $env('TIMEZONE', 'Asia/Baghdad'),
     // Listings can be priced in USD or IQD; IQD prices are converted for filtering/sorting.
-    'iqd_per_usd'     => (int) $env('IQD_PER_USD', $lc('iqd_per_usd', 1450)),
     'map_center'      => [36.1911, 44.0092],          // Erbil
     // Map tiles are the ONLY external resource. Point this at your own tile server, or set it
     // to an empty string to switch maps off completely (AQARAT_TILE_URL="").

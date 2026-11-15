@@ -76,8 +76,8 @@ form = {'_csrf': tok(edit), 'title': row['title'], 'description': row['descripti
         'city_id': row['city_id'], 'district': row['district'], 'price': int(row['price'] * 0.9), 'currency': row['currency'],
         'area': row['area'], 'bedrooms': row['bedrooms'], 'bathrooms': row['bathrooms'], 'rent_period': row['rent_period'] or ''}
 o.post(B + f'/dashboard/properties/{pid}', data=form)
-after = php(f"echo json_encode(db()->query('SELECT status, price_usd, prev_price_usd, price_dropped_at FROM properties WHERE id = {pid}')->fetch());")
-ok(after['prev_price_usd'] == row['price_usd'] and after['price_usd'] < row['price_usd'] and after['price_dropped_at'], 'lower price recorded as a drop')
+after = php(f"echo json_encode(db()->query('SELECT status, price, prev_price, price_dropped_at FROM properties WHERE id = {pid}')->fetch());")
+ok(after['prev_price'] == row['price'] and after['price'] < row['price'] and after['price_dropped_at'], 'lower price recorded as a drop')
 if after['status'] != 'published':        # require_approval sends edits to review
     adm.post(B + f'/admin/properties/{pid}/status', data={'_csrf': tok(adm.get(B + '/admin').text), 'status': 'published'})
 pp = anon.get(B + f'/property/{pid}').text
@@ -85,7 +85,7 @@ ok('Price dropped 10%' in pp and '<s>' in pp, 'listing page shows the drop and t
 ok('badge-drop' in anon.get(B + '/properties').text, 'cards show the price-drop badge')
 form['price'] = row['price']; form['_csrf'] = tok(o.get(B + f'/dashboard/properties/{pid}/edit').text)
 o.post(B + f'/dashboard/properties/{pid}', data=form)
-ok(php(f"echo json_encode(db()->query('SELECT prev_price_usd FROM properties WHERE id = {pid}')->fetchColumn());") is None, 'raising the price clears the badge')
+ok(php(f"echo json_encode(db()->query('SELECT prev_price FROM properties WHERE id = {pid}')->fetchColumn());") is None, 'raising the price clears the badge')
 if php(f"echo json_encode(db()->query('SELECT status FROM properties WHERE id = {pid}')->fetchColumn());") != 'published':
     adm.post(B + f'/admin/properties/{pid}/status', data={'_csrf': tok(adm.get(B + '/admin').text), 'status': 'published'})
 
@@ -260,7 +260,7 @@ st = dev.post(B + '/push/status', json={'endpoint': everything['endpoint']}, hea
 ok(st.get('all_listings') and not st.get('searches'), '"every new listing" is a switch, not a row in saved searches')
 alive = lambda: php("echo json_encode(db()->query('SELECT endpoint FROM push_subscriptions')->fetchAll(PDO::FETCH_COLUMN));")
 # start from a live listing with no recent price cut (earlier sections leave it in review / just reduced)
-php(f"db()->exec(\"UPDATE properties SET status = 'published', prev_price_usd = NULL, price_dropped_at = NULL WHERE id = {pid}\"); echo 1;")
+php(f"db()->exec(\"UPDATE properties SET status = 'published', prev_price = NULL, price_dropped_at = NULL WHERE id = {pid}\"); echo 1;")
 row = php(f"echo json_encode(db()->query('SELECT * FROM properties WHERE id = {pid}')->fetch());")
 form = {'_csrf': tok(o.get(B + f'/dashboard/properties/{pid}/edit').text), 'title': row['title'], 'description': row['description'], 'purpose': row['purpose'],
         'type': row['type'], 'city_id': row['city_id'], 'district': row['district'], 'price': int(row['price'] * 0.8), 'currency': row['currency'],
@@ -350,6 +350,28 @@ ok(pre.split('/assets/')[1] in css.replace('../', ''), 'font preload address = t
 ok(all('?v=' in u for u in re.findall(r'url\("(\.\./[^"]+)"\)', css)), 'every file the CSS loads carries a version')
 r = sess().head(B + '/assets/' + pre.split('/assets/')[1])
 ok('immutable' in r.headers.get('Cache-Control', '') and 'max-age=31536000' in r.headers.get('Cache-Control', ''), 'versioned files are cached for a year')
+
+# ── Prices: no exchange rate. Sale is usually in dollars, rent in dinar; a price range covers one currency only
+cols = php("echo json_encode(array_column(db()->query('PRAGMA table_info(properties)')->fetchAll(), 'name'));")
+ok('price_usd' not in cols and 'prev_price' in cols and 'prev_price_usd' not in cols, 'no converted-dollar column is kept')
+card_prices = lambda html: re.findall(r'class="card-price">([^<]+)<', html)
+r = sess().get(B + '/properties', params={'purpose': 'rent', 'max_price': 2000000, 'lang': 'en'}).text
+got = card_prices(r)
+ok(got and all('IQD' in g and int(re.sub(r'\D', '', g.split('IQD')[0])) <= 2000000 for g in got),
+   f'a rent price range is in dinar and shows only dinar listings ({len(got)})')
+ok('<option value="IQD" selected' in r, 'the price filter shows dinar for rent')
+r = sess().get(B + '/properties', params={'purpose': 'rent', 'cur': 'USD', 'max_price': 2000, 'lang': 'en'}).text
+got = card_prices(r)
+ok(all(g.strip().startswith('$') for g in got), f'choosing $ for rent shows only dollar-priced rentals ({len(got)})')
+r = sess().get(B + '/properties', params={'purpose': 'sale', 'min_price': 1, 'lang': 'en'}).text
+ok('<option value="USD" selected' in r and all(g.strip().startswith('$') for g in card_prices(r)), 'a sale price range is in dollars')
+iqd = php("echo json_encode(db()->query(\"SELECT id FROM properties WHERE status = 'published' AND currency = 'IQD' LIMIT 1\")->fetchColumn());")
+ok(iqd and '≈' not in sess().get(B + f'/property/{iqd}?lang=en').text, 'a dinar listing shows no converted dollar price')
+form_html = o.get(B + '/dashboard/properties/new').text if o.get(B + '/dashboard/properties/new').status_code == 200 else ''
+ok(not form_html or ('data-cur-follow' in form_html and '<option value="USD" selected' in form_html),
+   'a new listing starts in dollars and follows sale/rent until the office picks a currency')
+lbl = php("echo json_encode(search_label(compact_filters(search_filters(['purpose' => 'rent', 'max_price' => '1500000']))));")
+ok('1,500,000' in lbl and '$' not in lbl, f'a saved rent search reads in dinar ({lbl})')
 
 print(f'\n{fails} failure(s)')
 sys.exit(1 if fails else 0)

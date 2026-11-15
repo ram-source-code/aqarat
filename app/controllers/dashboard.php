@@ -88,11 +88,11 @@ function dash_property_create(): void
         }
     }
     $dist = match_district($d['city_id'], $d['district']);
-    db()->prepare('INSERT INTO properties (user_id, city_id, title, description, purpose, type, district, address, project, price, currency, price_usd,
+    db()->prepare('INSERT INTO properties (user_id, city_id, title, description, purpose, type, district, address, project, price, currency,
             rent_period, deed, area, bedrooms, bathrooms, floor, year_built, furnished, features, lat, lng, status)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([$u['id'], $d['city_id'], $d['title'], $d['description'], $d['purpose'], $d['type'], $d['district'], $d['address'], $d['project'],
-            $d['price'], $d['currency'], $d['price_usd'], $d['rent_period'], $d['deed'], $d['area'], $d['bedrooms'], $d['bathrooms'], $d['floor'],
+            $d['price'], $d['currency'], $d['rent_period'], $d['deed'], $d['area'], $d['bedrooms'], $d['bathrooms'], $d['floor'],
             $d['year_built'], $d['furnished'], $d['features'], $d['lat'], $d['lng'], $status]);
     $id = (int) db()->lastInsertId();
     db()->prepare("UPDATE properties SET district_id = ?, confirmed_at = datetime('now') WHERE id = ?")->execute([$dist['id'] ?? null, $id]);
@@ -124,7 +124,7 @@ function property_edit_is_price_only(array $p, array $d): bool
     $norm = static fn($v): string => is_float($v) || (is_string($v) && is_numeric($v) && str_contains($v, '.'))
         ? rtrim(rtrim(number_format((float) $v, 6, '.', ''), '0'), '.') : trim((string) $v);
     foreach ($d as $k => $v) {
-        if (in_array($k, ['price', 'currency', 'price_usd', 'rent_period'], true) || !array_key_exists($k, $p)) {
+        if (in_array($k, ['price', 'currency', 'rent_period'], true) || !array_key_exists($k, $p)) {
             continue;
         }
         if ($norm($v) !== $norm($p[$k])) {
@@ -180,25 +180,26 @@ function dash_property_update(int $id): void
     }
 
     db()->prepare("UPDATE properties SET city_id=?, title=?, description=?, purpose=?, type=?, district=?, address=?, project=?, price=?, currency=?,
-            price_usd=?, rent_period=?, deed=?, area=?, bedrooms=?, bathrooms=?, floor=?, year_built=?, furnished=?, features=?, lat=?, lng=?, status=?,
+            rent_period=?, deed=?, area=?, bedrooms=?, bathrooms=?, floor=?, year_built=?, furnished=?, features=?, lat=?, lng=?, status=?,
             updated_at=datetime('now') WHERE id=?")
         ->execute([$d['city_id'], $d['title'], $d['description'], $d['purpose'], $d['type'], $d['district'], $d['address'], $d['project'],
-            $d['price'], $d['currency'], $d['price_usd'], $d['rent_period'], $d['deed'], $d['area'], $d['bedrooms'], $d['bathrooms'], $d['floor'],
+            $d['price'], $d['currency'], $d['rent_period'], $d['deed'], $d['area'], $d['bedrooms'], $d['bathrooms'], $d['floor'],
             $d['year_built'], $d['furnished'], $d['features'], $d['lat'], $d['lng'], $status, $id]);
     $dist = match_district($d['city_id'], $d['district']);
     db()->prepare("UPDATE properties SET confirmed_at = datetime('now'), stale_since = NULL, district_id = ? WHERE id = ?")->execute([$dist['id'] ?? null, $id]);
 
     // Price drop: remember the old price (badge for 30 days) and tell people who are watching this listing.
-    $old = (int) $p['price_usd'];
-    $new = (int) $d['price_usd'];
+    // Only within one currency: switching $ ↔ dinar is a new price, not a drop.
+    $old = $p['currency'] === $d['currency'] ? (int) $p['price'] : 0;
+    $new = (int) $d['price'];
     if ($old > 0 && $new > 0 && $new < $old) {
-        db()->prepare("UPDATE properties SET prev_price_usd = ?, price_dropped_at = datetime('now') WHERE id = ?")->execute([$old, $id]);
+        db()->prepare("UPDATE properties SET prev_price = ?, price_dropped_at = datetime('now') WHERE id = ?")->execute([$old, $id]);
         $lastDrop = $p['price_dropped_at'] ? strtotime($p['price_dropped_at'] . ' UTC') : 0;
         if ($status === 'published' && $lastDrop < time() - 3 * 86400) {      // no repeat alerts for a string of small cuts
             notify_price_drop($id, $old, $new);
         }
     } elseif ($new > $old) {
-        db()->prepare('UPDATE properties SET prev_price_usd = NULL, price_dropped_at = NULL WHERE id = ?')->execute([$id]);
+        db()->prepare('UPDATE properties SET prev_price = NULL, price_dropped_at = NULL WHERE id = ?')->execute([$id]);
     }
 
     foreach (attach_uploaded_images($id, normalize_files($_FILES['images'] ?? null)) as $msg) {

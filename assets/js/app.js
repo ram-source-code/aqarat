@@ -346,6 +346,14 @@
     };
     bindToggle($$('[data-purpose]'), $('[data-rent-only]'), () => $('[data-purpose]:checked')?.value === 'rent');
     bindToggle($$('[data-role]'), $('[data-office-only]'), () => $('[data-role]:checked')?.value === 'agent');
+    // Currency follows sale/rent (sale in dollars, rent in dinar) until the person picks one themselves.
+    $$('[data-cur-follow]').forEach((sel) => {
+        let touched = false;
+        sel.addEventListener('change', () => { touched = true; });
+        $$('[name="purpose"]', sel.form).forEach((r) => r.addEventListener('change', () => {
+            if (!touched && r.checked) sel.value = r.value === 'rent' ? 'IQD' : 'USD';
+        }));
+    });
     $$('[data-counter]').forEach((ta) => {
         const out = $(`[data-count-for="${ta.id}"]`);
         const upd = () => { if (out) out.textContent = ta.value.length; };

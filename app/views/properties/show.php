@@ -89,10 +89,8 @@ $isLive = $p['status'] === 'published';
         </div>
         <div class="property-head-side">
             <p class="property-price"><?= e(price_label($p)) ?><?php if ($drop = price_drop($p)): ?> <span class="price-was"><span class="visually-hidden"><?= e(t('price_was')) ?></span><s><?= e($drop['was']) ?></s> <span class="badge badge-drop"><?= e(t('price_dropped')) ?> <?= (int) $drop['pct'] ?>%</span></span><?php endif; ?></p>
-            <?php if ($p['currency'] === 'IQD'): ?>
-                <p class="muted small">≈ <?= e(money((int) $p['price_usd'])) ?></p>
-            <?php elseif ($p['purpose'] === 'sale' && $p['area'] > 0): ?>
-                <p class="muted small"><?= e(money((int) round($p['price'] / $p['area']))) ?> / <?= e(t('sqm')) ?></p>
+            <?php if ($p['purpose'] === 'sale' && $p['area'] > 0): ?>
+                <p class="muted small"><?= e(money((int) round($p['price'] / $p['area']), $p['currency'])) ?> / <?= e(t('sqm')) ?></p>
             <?php endif; ?>
             <div class="head-actions">
                 <form method="post" action="<?= e(url('favorite/' . $p['id'])) ?>" class="fav-form-inline">

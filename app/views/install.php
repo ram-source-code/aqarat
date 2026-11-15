@@ -48,10 +48,6 @@ $okAll = !array_filter($checks, static fn($c) => $c[2] && !$c[1]);
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="field">
-                        <label for="iqd_per_usd"><?= e(t('iqd_rate')) ?></label>
-                        <input id="iqd_per_usd" name="iqd_per_usd" type="number" inputmode="numeric" min="100" max="100000" value="<?= e($v('iqd_per_usd', '1450')) ?>" dir="ltr">
-                    </div>
                 </div>
 
                 <h2 class="panel-title"><span class="step-no">3</span><?= e(t('install_step_admin')) ?></h2>

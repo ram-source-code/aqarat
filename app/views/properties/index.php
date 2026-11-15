@@ -144,17 +144,24 @@ $liveN = live_counts_by_city();
                     <?php endforeach; ?>
                 </select>
             </div>
-            <fieldset class="field-row">
-                <legend><?= e(t('price_range')) ?> ($)</legend>
+            <fieldset class="field-row price-row">
+                <legend><?= e(t('price_range')) ?></legend>
+                <div class="field field-cur">
+                    <label for="f-cur" class="visually-hidden"><?= e(t('currency_label')) ?></label>
+                    <select id="f-cur" name="cur" data-cur-follow>
+                        <option value="USD" <?= $f['cur'] === 'USD' ? 'selected' : '' ?>>$</option>
+                        <option value="IQD" <?= $f['cur'] === 'IQD' ? 'selected' : '' ?>><?= e(t('iqd_short')) ?></option>
+                    </select>
+                </div>
                 <div class="field">
                     <label for="f-min" class="visually-hidden"><?= e(t('min')) ?></label>
-                    <input id="f-min" type="number" name="min_price" inputmode="numeric" min="0" step="1000" placeholder="<?= e(t('min')) ?>" value="<?= e($f['min_price']) ?>">
+                    <input id="f-min" type="number" name="min_price" inputmode="numeric" min="0" placeholder="<?= e(t('min')) ?>" value="<?= e($f['min_price']) ?>">
                 </div>
                 <div class="field">
                     <label for="f-max" class="visually-hidden"><?= e(t('max')) ?></label>
-                    <input id="f-max" type="number" name="max_price" inputmode="numeric" min="0" step="1000" placeholder="<?= e(t('max')) ?>" value="<?= e($f['max_price']) ?>">
+                    <input id="f-max" type="number" name="max_price" inputmode="numeric" min="0" placeholder="<?= e(t('max')) ?>" value="<?= e($f['max_price']) ?>">
                 </div>
-                <p class="hint field-row-hint"><?= e(t('price_usd_hint')) ?></p>
+                <p class="hint field-row-hint"><?= e(t('price_cur_hint')) ?></p>
             </fieldset>
             <div class="field-row">
                 <div class="field">

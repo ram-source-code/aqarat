@@ -96,7 +96,6 @@ function install_submit(): void
     $phone = mb_substr(convert_arabic_digits(input('phone')), 0, 30);
     $password = (string) ($_POST['password'] ?? '');
     $lang = in_array(input('default_lang'), SUPPORTED_LANGS, true) ? input('default_lang') : 'ckb';
-    $rate = max(100, min(100000, (int) input_int('iqd_per_usd', 1450)));
     $demo = !empty($_POST['demo']);
     $errors = [];
     if (mb_strlen($name) < 2) {
@@ -117,7 +116,7 @@ function install_submit(): void
         }
     }
     if ($errors) {
-        with_old(compact('name', 'email', 'phone') + ['default_lang' => $lang, 'iqd_per_usd' => (string) $rate, 'demo' => $demo ? '1' : ''], $errors);
+        with_old(compact('name', 'email', 'phone') + ['default_lang' => $lang, 'demo' => $demo ? '1' : ''], $errors);
         redirect(url('install'));
     }
 
@@ -140,7 +139,6 @@ function install_submit(): void
     save_local_config([
         'app_url'      => absolute_base_url(),
         'default_lang' => $lang,
-        'iqd_per_usd'  => $rate,
         'push_subject' => 'mailto:' . $email,
         'installed_at' => date('c'),
     ]);

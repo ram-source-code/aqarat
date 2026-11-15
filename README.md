@@ -336,8 +336,7 @@ visitor; any change on the site empties it at once). Listing pages, "near me" an
 via `PRAGMA user_version`; FTS5 full-text search over title, description, district, address and project.
 
 ## Configuration (environment variables)
-`AQARAT_APP_URL`, `AQARAT_LANG` (ckb/ar/en), `AQARAT_IQD_PER_USD` (default 1450, used to compare IQD
-prices), `AQARAT_PUSH_SUBJECT` (mailto: contact for push services), `AQARAT_REQUIRE_APPROVAL`,
+`AQARAT_APP_URL`, `AQARAT_LANG` (ckb/ar/en), `AQARAT_PUSH_SUBJECT` (mailto: contact for push services), `AQARAT_REQUIRE_APPROVAL`,
 `AQARAT_DEBUG`, `AQARAT_DB_PATH`, `AQARAT_TILE_URL`, `AQARAT_TILE_ATTRIBUTION`, `AQARAT_WATERMARK`.
 See `app/config.php`.
 

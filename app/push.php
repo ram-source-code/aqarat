@@ -495,7 +495,7 @@ function push_to_user(int $userId, array $message): int
  * and people whose saved search matches. Recorded like new-listing alerts, so it shows in each device's feed
  * and in the office's sent history.
  */
-function notify_price_drop(int $propertyId, int $oldUsd, int $newUsd): void
+function notify_price_drop(int $propertyId, int $oldPrice, int $newPrice): void
 {
     try {
         $p = find_property($propertyId);
@@ -533,7 +533,7 @@ function notify_price_drop(int $propertyId, int $oldUsd, int $newUsd): void
             return;
         }
         $base = absolute_base_url();
-        $pct = (int) round((1 - $newUsd / max(1, $oldUsd)) * 100);
+        $pct = (int) round((1 - $newPrice / max(1, $oldPrice)) * 100);
         $title = t('push_price_drop', ['pct' => $pct]);
         $body = $p['title'] . ' — ' . price_label($p);
         $url = '/property/' . $propertyId . '#price';          // "#price" also tells these rows apart from the new-listing alert
@@ -585,12 +585,13 @@ function listing_matches_filters(array $p, array $f): bool
             return false;
         }
     }
-    $usd = (int) $p['price_usd'];
+    $price = (int) $p['price'];
+    $inCur = ($p['currency'] ?? 'USD') === ($f['cur'] ?? 'USD');      // a price range only covers its own currency
     return !(
         (!empty($f['town']) && (int) $p['city_id'] !== (int) $f['town'])
         || (empty($f['town']) && !empty($f['city']) && !in_array((int) $p['city_id'], city_scope((int) $f['city']), true))
-        || ($f['min_price'] !== null && $usd < $f['min_price'])
-        || ($f['max_price'] !== null && $usd > $f['max_price'])
+        || ($f['min_price'] !== null && (!$inCur || $price < $f['min_price']))
+        || ($f['max_price'] !== null && (!$inCur || $price > $f['max_price']))
         || ($f['min_area'] !== null && (float) $p['area'] < $f['min_area'])
         || ($f['beds'] !== null && (int) $p['bedrooms'] < $f['beds'])
         || ($f['baths'] !== null && (int) $p['bathrooms'] < $f['baths'])
@@ -616,6 +617,9 @@ function text_matches_all(string $q, string $haystack): bool
 function compact_filters(array $f): array
 {
     unset($f['sort']);
+    if (($f['min_price'] ?? null) === null && ($f['max_price'] ?? null) === null) {
+        unset($f['cur']);             // the currency only means something with a price range
+    }
     if (($f['near'] ?? '') === '') {
         unset($f['r']);
     }
@@ -634,9 +638,10 @@ function search_label(array $f): string
             if (!empty($f['district']) && (int) $d['id'] === (int) $f['district']) { $parts[] = district_name($d); }
         }
     }
-    if (isset($f['min_price']) && isset($f['max_price'])) { $parts[] = money((int) $f['min_price']) . '–' . money((int) $f['max_price']); }
-    elseif (isset($f['max_price'])) { $parts[] = '≤ ' . money((int) $f['max_price']); }
-    elseif (isset($f['min_price'])) { $parts[] = '≥ ' . money((int) $f['min_price']); }
+    $cur = $f['cur'] ?? (($f['purpose'] ?? '') === 'rent' ? 'IQD' : 'USD');
+    if (isset($f['min_price']) && isset($f['max_price'])) { $parts[] = money((int) $f['min_price'], $cur) . '–' . money((int) $f['max_price'], $cur); }
+    elseif (isset($f['max_price'])) { $parts[] = '≤ ' . money((int) $f['max_price'], $cur); }
+    elseif (isset($f['min_price'])) { $parts[] = '≥ ' . money((int) $f['min_price'], $cur); }
     if (!empty($f['beds'])) { $parts[] = (int) $f['beds'] . '+ ' . t('beds_short'); }
     if (!empty($f['min_area'])) { $parts[] = '≥ ' . (int) $f['min_area'] . ' ' . t('sqm'); }
     if (!empty($f['deed'])) { $parts[] = t('deed_' . $f['deed']); }
