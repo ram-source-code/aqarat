@@ -476,6 +476,28 @@ function migrations(): array
             $pdo->exec('CREATE INDEX idx_cities_parent ON cities(parent_id)');
             seed_cities();
         },
+        // v11 — no exchange rate: a price is only ever compared with prices in the same currency
+        static function (PDO $pdo): void {
+            $pdo->exec('ALTER TABLE properties RENAME COLUMN prev_price_usd TO prev_price');
+            // The old price was kept in dollars; a dinar listing's cannot be turned back without a rate.
+            $pdo->exec("UPDATE properties SET prev_price = NULL, price_dropped_at = NULL WHERE currency != 'USD'");
+            $pdo->exec('DROP INDEX IF EXISTS idx_properties_price_usd');
+            $pdo->exec('CREATE INDEX idx_properties_price ON properties(status, currency, price)');
+            try {
+                $pdo->exec('ALTER TABLE properties DROP COLUMN price_usd');
+            } catch (PDOException) {
+                // SQLite older than 3.35: the unused column stays (it has a default, nothing reads it).
+            }
+            // Saved searches with a price range were in dollars: say so, or rent searches would read it as dinar.
+            $up = $pdo->prepare('UPDATE OR IGNORE saved_searches SET filters = ? WHERE id = ?');
+            foreach ($pdo->query('SELECT id, filters FROM saved_searches')->fetchAll() as $r) {
+                $f = json_decode((string) $r['filters'], true);
+                if (is_array($f) && (isset($f['min_price']) || isset($f['max_price'])) && !isset($f['cur'])) {
+                    $f['cur'] = 'USD';
+                    $up->execute([json_encode($f, JSON_UNESCAPED_UNICODE), $r['id']]);
+                }
+            }
+        },
     ];
 }
 

@@ -113,7 +113,7 @@ function recommend_properties(array $seedIds, int $limit = 8, ?array $near = nul
         return [];
     }
     $in = implode(',', array_fill(0, count($seedIds), '?'));
-    $stmt = db()->prepare("SELECT id, city_id, type, purpose, price_usd, lat, lng FROM properties WHERE id IN ($in)");
+    $stmt = db()->prepare("SELECT id, city_id, type, purpose, price, currency, lat, lng FROM properties WHERE id IN ($in)");
     $stmt->execute($seedIds);
     $seeds = $stmt->fetchAll();
     if (!$seeds) {
@@ -123,9 +123,14 @@ function recommend_properties(array $seedIds, int $limit = 8, ?array $near = nul
     $cities = $count(array_map(static fn($s) => (string) $s['city_id'], $seeds));
     $types = $count(array_column($seeds, 'type'));
     $purposes = $count(array_column($seeds, 'purpose'));
-    $prices = array_map('intval', array_column($seeds, 'price_usd'));
-    sort($prices);
-    $median = $prices[intdiv(count($prices), 2)] ?: 1;
+    $medians = [];                    // per currency: dollars and dinar are never compared with each other
+    foreach ($seeds as $s) {
+        $medians[$s['currency']][] = (int) $s['price'];
+    }
+    foreach ($medians as $c => $list) {
+        sort($list);
+        $medians[$c] = $list[intdiv(count($list), 2)] ?: 1;
+    }
     $geo = array_values(array_filter($seeds, static fn($s) => $s['lat'] !== null));
     $centre = $near ?? ($geo ? [array_sum(array_column($geo, 'lat')) / count($geo), array_sum(array_column($geo, 'lng')) / count($geo)] : null);
 
@@ -138,7 +143,7 @@ function recommend_properties(array $seedIds, int $limit = 8, ?array $near = nul
     if ($cityIds) { $cond[] = 'p.city_id IN (' . implode(',', array_fill(0, count($cityIds), '?')) . ')'; array_push($args, ...$cityIds); }
     if ($typeKeys) { $cond[] = 'p.type IN (' . implode(',', array_fill(0, count($typeKeys), '?')) . ')'; array_push($args, ...$typeKeys); }
     // Score on light columns only; full cards are loaded for the winners at the end.
-    $sql = "SELECT p.id, p.city_id, p.type, p.price_usd, p.lat, p.lng, p.is_featured, p.created_at FROM properties p WHERE p.status = 'published' AND p.purpose = ? " . ($cond ? 'AND (' . implode(' OR ', $cond) . ')' : '')
+    $sql = "SELECT p.id, p.city_id, p.type, p.price, p.currency, p.lat, p.lng, p.is_featured, p.created_at FROM properties p WHERE p.status = 'published' AND p.purpose = ? " . ($cond ? 'AND (' . implode(' OR ', $cond) . ')' : '')
         . ' AND p.id NOT IN (' . $in . ') ORDER BY p.created_at DESC LIMIT 300';
     $stmt = db()->prepare($sql);
     $stmt->execute([...$args, ...$seedIds]);
@@ -150,8 +155,10 @@ function recommend_properties(array $seedIds, int $limit = 8, ?array $near = nul
         $s = 0.0;
         $s += 3.0 * (($cities[(string) $p['city_id']] ?? 0) / $maxCity);
         $s += 3.0 * (($types[$p['type']] ?? 0) / $maxType);
-        $ratio = max(1, (int) $p['price_usd']) / $median;
-        $s += 2.0 * max(0, 1 - abs(log($ratio)) / log(2.5));          // within ×2.5 of the median price
+        if (isset($medians[$p['currency']])) {
+            $ratio = max(1, (int) $p['price']) / $medians[$p['currency']];
+            $s += 2.0 * max(0, 1 - abs(log($ratio)) / log(2.5));      // within ×2.5 of the median price
+        }
         if ($centre && $p['lat'] !== null) {
             $d = distance_km($centre[0], $centre[1], (float) $p['lat'], (float) $p['lng']);
             $s += 2.0 * max(0, 1 - $d / 15);                            // within ~15 km of where they look

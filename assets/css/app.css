@@ -739,6 +739,7 @@ dialog:modal { overscroll-behavior: contain; }
 .verified-lg { inline-size: 1.4rem; block-size: 1.4rem; }
 .field-label { font-weight: 600; font-size: 0.92rem; }
 .field-row-hint { grid-column: 1 / -1; }
+.price-row { grid-template-columns: minmax(64px, auto) 1fr 1fr; }   /* currency · min · max */
 .input-group { display: flex; }
 .input-group input { border-start-end-radius: 0; border-end-end-radius: 0; flex: 1; min-inline-size: 0; }
 .input-group select { inline-size: auto; border-start-start-radius: 0; border-end-start-radius: 0; margin-inline-start: -1px; background: var(--surface-2); font-weight: 600; }

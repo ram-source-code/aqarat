@@ -197,10 +197,6 @@ function money(int|float $amount, string $currency = 'USD'): string
     return '$' . $n;
 }
 
-function to_usd(int $price, string $currency): int
-{
-    return $currency === 'IQD' ? (int) round($price / max(1, (int) config('iqd_per_usd'))) : $price;
-}
 
 /** Normalise an Iraqi phone number to international digits (9647XXXXXXXXX) for wa.me / tel: links. */
 function phone_intl(string $phone): string
@@ -958,14 +954,12 @@ function backups_dir(): string
 /** A recent price drop (last 30 days): ['pct' => 12, 'was' => '$250,000'] or null. */
 function price_drop(array $p): ?array
 {
-    $prev = (int) ($p['prev_price_usd'] ?? 0);
-    $now = (int) ($p['price_usd'] ?? 0);
+    $prev = (int) ($p['prev_price'] ?? 0);      // in the listing's own currency
+    $now = (int) ($p['price'] ?? 0);
     if ($prev <= $now || $now <= 0 || empty($p['price_dropped_at']) || strtotime($p['price_dropped_at'] . ' UTC') < time() - 30 * 86400) {
         return null;
     }
-    $cur = $p['currency'] ?? 'USD';
-    $was = $cur === 'IQD' ? money(round($prev * max(1, (int) config('iqd_per_usd')), -3), 'IQD') : money($prev, 'USD');
-    return ['pct' => (int) round((1 - $now / $prev) * 100), 'was' => $was];
+    return ['pct' => (int) round((1 - $now / $prev) * 100), 'was' => money($prev, $p['currency'] ?? 'USD')];
 }
 
 /** Can offices create their own account (and pay remotely), or does the admin set them up in person? */

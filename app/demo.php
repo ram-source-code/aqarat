@@ -116,9 +116,9 @@ function seed_demo_data(int $adminId): void
     ];
     $desc = "موڵکێکی نایاب لە شوێنێکی گرنگ، نزیک قوتابخانە، مزگەوت، بازاڕ و شەقامە سەرەکییەکان.\n\nتایبەتمەندییەکان:\n- تەواوکاری بە کوالیتی بەرز\n- ڕووناکی سروشتی و هەوای پاک\n- ئاوی بەردەوام و هێڵی مۆلیدە\n\nبۆ بینین و زانیاری زیاتر پەیوەندی بکە یان پرسیار بنێرە.";
 
-    $insP = $pdo->prepare("INSERT INTO properties (user_id, city_id, title, description, purpose, type, district, address, project, price, currency, price_usd,
+    $insP = $pdo->prepare("INSERT INTO properties (user_id, city_id, title, description, purpose, type, district, address, project, price, currency,
             rent_period, deed, area, bedrooms, bathrooms, floor, year_built, furnished, features, lat, lng, status, is_featured, views, created_at, updated_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'published',?,?, datetime('now', ?), datetime('now', ?))");
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'published',?,?, datetime('now', ?), datetime('now', ?))");
     $n = 0;
     mt_srand(7);
     $cityKeys = array_keys($geo);
@@ -134,16 +134,16 @@ function seed_demo_data(int $adminId): void
         $baths = $beds ? max(1, $beds - mt_rand(0, 1)) : ($type === 'office' ? 1 : 0);
         $area = mt_rand($amin, $amax);
         $priceUsd = (int) (round(mt_rand($pmin, $pmax) / ($purpose === 'rent' ? 50 : 1000)) * ($purpose === 'rent' ? 50 : 1000));
-        $currency = ($i % 5 === 2) ? 'IQD' : 'USD';     // some listings priced in dinar
-        $price = $currency === 'IQD' ? (int) (round($priceUsd * config('iqd_per_usd') / 250000) * 250000) : $priceUsd;
-        if ($currency === 'IQD' && $price === 0) { $price = 250000; }
+        // How prices are given here: rent mostly in dinar, sale mostly in dollars (demo figures only).
+        $currency = $purpose === 'rent' ? ($i % 4 === 3 ? 'USD' : 'IQD') : ($i % 9 === 4 ? 'IQD' : 'USD');
+        $price = $currency === 'IQD' ? max(250000, (int) (round($priceUsd * 1500 / 250000) * 250000)) : $priceUsd;
         $feats = array_rand(array_flip(PROPERTY_FEATURES), mt_rand(3, 7));
         $age = '-' . mt_rand(0, 45) . ' days';
         $owners = $officeUsers[$cityEn] ?? $officeUsers['Erbil'];
         $owner = $owners[$i % count($owners)];   // only offices post listings
         $insP->execute([
             $owner, $cityId($cityEn), strtr($title, [':b' => $beds ?: 3, ':d' => $d, ':a' => $area, ':p' => $proj ?: $d]), $desc, $purpose, $type, $d,
-            '', $proj, $price, $currency, to_usd($price, $currency), $purpose === 'rent' ? 'monthly' : null, $deed,
+            '', $proj, $price, $currency, $purpose === 'rent' ? 'monthly' : null, $deed,
             $area, $beds, $baths, $type === 'apartment' ? mt_rand(1, 18) : null,
             mt_rand(2008, 2025), (int) (mt_rand(0, 3) === 0), json_encode(array_values((array) $feats)),
             round($lat0 + (mt_rand(-400, 400) / 10000), 6), round($lng0 + (mt_rand(-500, 500) / 10000), 6),
@@ -175,8 +175,8 @@ function seed_demo_data(int $adminId): void
         $tmp = tempnam(sys_get_temp_dir(), 'aqdup') . '.jpg';
         imagejpeg($copy, $tmp, 70);
         $owner = $officeUsers['Sulaymaniyah'][0] ?? $adminId;
-        $pdo->prepare("INSERT INTO properties (user_id, city_id, title, description, purpose, type, district, price, currency, price_usd, area, bedrooms, bathrooms, status)
-            VALUES (?,?,?,?, 'sale', 'house', 'ڕاستی', 355000, 'USD', 355000, 290, 4, 3, 'pending')")
+        $pdo->prepare("INSERT INTO properties (user_id, city_id, title, description, purpose, type, district, price, currency, area, bedrooms, bathrooms, status)
+            VALUES (?,?,?,?, 'sale', 'house', 'ڕاستی', 355000, 'USD', 290, 4, 3, 'pending')")
             ->execute([$owner, $cityId('Erbil'), 'خانووی ٤ ژوور — نرخی تایبەت', 'کۆپی وێنە بۆ تاقیکردنەوەی دۆزینەوەی دووبارە.']);
         $dupId = (int) $pdo->lastInsertId();
         attach_uploaded_images($dupId, [['name' => 'copy.jpg', 'tmp_name' => $tmp, 'error' => UPLOAD_ERR_OK, 'size' => filesize($tmp), 'type' => 'image/jpeg']]);

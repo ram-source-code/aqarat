@@ -69,9 +69,10 @@ $errs = errors();
                         <div class="input-group">
                             <input id="f-price" name="price" type="number" inputmode="numeric" min="0" step="1" required value="<?= e($v('price')) ?>"<?= field_aria('price') ?>>
                             <label for="f-currency" class="visually-hidden"><?= e(t('currency_label')) ?></label>
-                            <select id="f-currency" name="currency">
-                                <option value="USD" <?= $v('currency', 'USD') === 'USD' ? 'selected' : '' ?>>$ USD</option>
-                                <option value="IQD" <?= $v('currency') === 'IQD' ? 'selected' : '' ?>><?= e(t('iqd_short')) ?> IQD</option>
+                            <?php $curDefault = $v('purpose', 'sale') === 'rent' ? 'IQD' : 'USD'; /* sale in dollars, rent in dinar */ ?>
+                            <select id="f-currency" name="currency"<?= $v('currency') === '' ? ' data-cur-follow' : '' ?>>
+                                <option value="USD" <?= $v('currency', $curDefault) === 'USD' ? 'selected' : '' ?>>$ USD</option>
+                                <option value="IQD" <?= $v('currency', $curDefault) === 'IQD' ? 'selected' : '' ?>><?= e(t('iqd_short')) ?> IQD</option>
                             </select>
                         </div>
                         <?= field_error('price') ?>

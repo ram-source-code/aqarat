@@ -179,6 +179,7 @@ function search_filters(array $src): array
         'town'      => input_int('town', null, $src),
         'min_price' => input_int('min_price', null, $src),
         'max_price' => input_int('max_price', null, $src),
+        'cur'       => in_array($src['cur'] ?? '', CURRENCIES, true) ? $src['cur'] : '',
         'min_area'  => input_int('min_area', null, $src),
         'beds'      => input_int('beds', null, $src),
         'baths'     => input_int('baths', null, $src),
@@ -230,6 +231,8 @@ function search_filters(array $src): array
     } elseif ($f['sort'] === 'nearest') {
         $f['sort'] = 'newest';
     }
+    // A price range with no currency named: dollars for sale, dinar for rent (how prices are given here).
+    $f['cur'] = $f['cur'] ?: ($f['purpose'] === 'rent' ? 'IQD' : 'USD');
     return $f;
 }
 
@@ -256,9 +259,10 @@ function search_where(array $f): array
             $args[] = $f[$k];
         }
     }
-    // Price filters are in USD; IQD listings are compared via their converted price_usd.
-    if ($f['min_price'] !== null) { $where[] = 'p.price_usd >= ?'; $args[] = $f['min_price']; }
-    if ($f['max_price'] !== null) { $where[] = 'p.price_usd <= ?'; $args[] = $f['max_price']; }
+    // No exchange rate: a price range is in one currency and only matches listings priced in it.
+    if ($f['min_price'] !== null || $f['max_price'] !== null) { $where[] = 'p.currency = ?'; $args[] = $f['cur']; }
+    if ($f['min_price'] !== null) { $where[] = 'p.price >= ?'; $args[] = $f['min_price']; }
+    if ($f['max_price'] !== null) { $where[] = 'p.price <= ?'; $args[] = $f['max_price']; }
     if ($f['deed'] !== '')        { $where[] = 'p.deed = ?';       $args[] = $f['deed']; }
     if ($f['office'] !== null)    { $where[] = 'p.user_id = (SELECT user_id FROM offices WHERE id = ?)'; $args[] = $f['office']; }
     if ($f['min_area']  !== null) { $where[] = 'p.area >= ?';      $args[] = $f['min_area']; }
@@ -280,9 +284,11 @@ function search_order(array $f): array
         [, , $go, $goa] = geo_sql($pt[0], $pt[1], (float) $f['r']);
         return [$go, $goa];
     }
+    if (in_array($f['sort'], ['price_asc', 'price_desc'], true)) {
+        // The searched currency first, in price order; listings in the other currency after them, also in order.
+        return ['(p.currency = ?) DESC, p.price ' . ($f['sort'] === 'price_asc' ? 'ASC' : 'DESC'), [$f['cur']]];
+    }
     return [match ($f['sort']) {
-        'price_asc'  => 'p.price_usd ASC',
-        'price_desc' => 'p.price_usd DESC',
         'area_desc'  => 'p.area DESC',
         'popular'    => 'p.views DESC',
         default      => 'p.is_featured DESC, p.created_at DESC',
@@ -371,8 +377,8 @@ function latest_properties(int $limit, bool $featuredOnly = false): array
 function similar_properties(array $p, int $limit = 4): array
 {
     $stmt = db()->prepare(PROPERTY_SELECT . " WHERE p.status = 'published' AND p.id != ? AND p.purpose = ? AND (p.type = ? OR p.city_id IS ?)
-        ORDER BY (p.type = ?) + (p.city_id IS ?) DESC, ABS(p.price_usd - ?) ASC LIMIT ?");
-    $stmt->execute([$p['id'], $p['purpose'], $p['type'], $p['city_id'], $p['type'], $p['city_id'], $p['price_usd'], $limit]);
+        ORDER BY (p.type = ?) + (p.city_id IS ?) DESC, (p.currency = ?) DESC, ABS(p.price - ?) ASC LIMIT ?");
+    $stmt->execute([$p['id'], $p['purpose'], $p['type'], $p['city_id'], $p['type'], $p['city_id'], $p['currency'], $p['price'], $limit]);
     return $stmt->fetchAll();
 }
 
@@ -429,7 +435,6 @@ function validate_property_input(array $in): array
     if ($d['price'] === null || $d['price'] < 0 || $d['price'] > 1_000_000_000_000) {
         $e['price'] = t('v_price');
     }
-    $d['price_usd'] = to_usd((int) $d['price'], $d['currency']);
     $d['deed'] = in_array($in['deed'] ?? '', DEED_TYPES, true) ? $in['deed'] : null;
     $d['project'] = mb_substr(trim((string) ($in['project'] ?? '')), 0, 100);
     $area = convert_arabic_digits((string) ($in['area'] ?? ''));
@@ -548,8 +553,8 @@ function detect_duplicates(int $propertyId): int
     $p = $p->fetch();
     if ($p && $p['lat'] !== null) {
         $near = $pdo->prepare("SELECT id FROM properties WHERE id != ? AND status != 'rejected' AND purpose = ? AND type = ?
-            AND ABS(lat - ?) < 0.0003 AND ABS(lng - ?) < 0.0003 AND ABS(price_usd - ?) <= MAX(1, ? * 0.05)");
-        $near->execute([$propertyId, $p['purpose'], $p['type'], $p['lat'], $p['lng'], $p['price_usd'], $p['price_usd']]);
+            AND ABS(lat - ?) < 0.0003 AND ABS(lng - ?) < 0.0003 AND currency = ? AND ABS(price - ?) <= MAX(1, ? * 0.05)");
+        $near->execute([$propertyId, $p['purpose'], $p['type'], $p['lat'], $p['lng'], $p['currency'], $p['price'], $p['price']]);
         foreach ($near->fetchAll(PDO::FETCH_COLUMN) as $oid) {
             $found[(int) $oid] ??= ['location', 0];
         }
