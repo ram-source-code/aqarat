@@ -7,7 +7,7 @@
 - **Edit existing live sites:** a site that only exists on a server can be downloaded into a folder and edited.
 - **Claude Code desktop:** it works in the same folder and gets live-server tools.
 
-**Not involved:** GitHub. Aqarat is just one of the folders you'll open.
+**Not involved:** GitHub.
 
 **How to build it:** make an empty folder for the app, e.g. `C:\web-studio`, put this file there, open that folder in **Claude Code (desktop app)**, and say:
 
@@ -38,7 +38,7 @@ The app's private data (passwords, backups, logs, project list) lives in `%USERP
 
 | Button | What it does |
 |---|---|
-| **Open folder…** | The native Windows folder picker. Choose any folder: `C:\xampp\htdocs\aqarat`, `D:\clients\shop`, `Desktop\test-site`, … |
+| **Open folder…** | The native Windows folder picker. Choose any folder: `C:\xampp\htdocs\my-site`, `D:\clients\shop`, `Desktop\test-site`, … |
 | **Recent** | Folders opened before, each with its live status (connected / local only). |
 | **New site…** | Pick or create an empty folder. Optional starters: blank HTML, PHP, or none. |
 | **Download a live site…** | For editing a site that only exists on a server. Enter the server details, pick an empty folder, and it downloads the site (locked paths only on request) → then it's a normal folder with a live connection. |
@@ -60,14 +60,14 @@ Every folder starts as **Local only**. The live panels are hidden and nothing ca
 
 **Connect live server…** (any time, from the project's settings) asks:
 
-| Setting | Example (Aqarat) |
+| Setting | Example |
 |---|---|
 | Protocol | `FTP` / `FTPS` / `SFTP` |
-| Host, port | `ftpupload.net`, `21` |
-| User | `if0_42415778` |
+| Host, port | `ftp.example.com`, `21` |
+| User | `myuser` |
 | Password or SSH key | entered once, saved **encrypted with Windows DPAPI** (only your Windows account can decrypt it) in `%USERPROFILE%\.web-studio\secrets\`. Never in the folder, never logged. |
-| Server folder | `/htdocs/aqarat`. Picked by browsing the server after login. |
-| Live site URL | `https://ramyar-salah.freedev.app/aqarat/` |
+| Server folder | `/htdocs/my-site` or `/public_html`. Picked by browsing the server after login. |
+| Live site URL | `https://example.com/my-site/` |
 | Locked paths | `data/`, `uploads/` |
 | Don't upload | `.git/`, `tests/`, `node_modules/`, `*.md`, … (sensible defaults) |
 | Host settings | Ready-made: **Free hosting** (1 connection, no delete before upload, TLS "try", the live site opens only in a browser) · **cPanel** (FTPS/SFTP, 3 connections) · **VPS** (SFTP + SSH key, 4 connections) |
@@ -79,7 +79,7 @@ Every folder starts as **Local only**. The live panels are hidden and nothing ca
 
 ```
 ┌────────────────────┬─────────────────────────────────────┬──────────────────────────┐
-│ ▾ aqarat  (live ☁) │  Editor (tabs)                      │  Claude                  │
+│ ▾ my-site (live ☁) │  Editor (tabs)                      │  Claude                  │
 │ LOCAL              │  local file ● / live file ☁         │  (Claude Code in this    │
 │  …                 │  diff: local ↔ live                  │   folder, with           │
 │ LIVE ☁ (if linked) ├─────────────────────────────────────┤   live-server tools)     │
@@ -166,7 +166,7 @@ The buttons, the editor and Claude's tools all call this one module:
 | **3. Preview** | Detection (section 1): Apache for `htdocs`, `php -S` for other PHP folders, a static server, `npm run dev`; device sizes; auto-reload. The Server panel with logs. | A PHP folder outside `htdocs` previews; a PHP error shows in the logs. |
 | **4. Safe engine** | `core/` (section 4) with FTP/FTPS, DPAPI secrets, the **Connect live server** dialog with server folder browsing, host presets. | **Engine tests pass** (section 7). |
 | **5. Live side** | Live tree, open and save live files, diff, locked folders, **Download a live site…**. | Live save makes a backup; a delete in a locked path is refused; a site downloads into an empty folder. |
-| **6. Deploy + Backups** | Build → checks → deploy with progress → verify; Backups, rollback, locked-file download. | **Aqarat:** deploy, and Verify shows 0 differences, including `assets/img/hero-wash.webp`, `hero-wash-dark.webp` and the splash screens. |
+| **6. Deploy + Backups** | Build → checks → deploy with progress → verify; Backups, rollback, locked-file download. | Deploy a real site, and Verify shows 0 differences. Images and other binary files arrive intact. |
 | **7. Claude** | MCP server + `claude mcp add --scope user …`, permissions, terminal panel, **Open in Claude Code desktop**, live-log attribution. | In Claude Code desktop, in two different folders: Claude reads `project_info`, makes a one-file live fix (logged as "Claude"), and rolls it back after asking. In a local-only folder, the live tools refuse. |
 | **8. SFTP** | `ssh2-sftp-client` + SSH keys. | Engine tests also pass on a local SFTP test server. |
 | **9. Polish** | Kurdish/English UI, dark mode, shortcuts (Ctrl+O open folder, Ctrl+S save, Ctrl+Shift+D deploy), a Windows installer and Start-menu shortcut. | You work a whole day on two sites without another editor or FTP program. |
@@ -191,7 +191,6 @@ The buttons, the editor and Claude's tools all call this one module:
 
 ## 8. First real use
 
-- [ ] Change the Aqarat FTP password in the hosting panel (it was shown in a chat).
 - [ ] Engine tests pass.
-- [ ] **Open folder…** → `C:\xampp\htdocs\aqarat` → **Connect live server** (enter the new password) → back up the locked files → Status → Deploy → Verify → open the live site in a browser.
+- [ ] **Open folder…** → your site's folder → **Connect live server** → back up the locked files → Status → Deploy → Verify → open the live site in a browser.
 - [ ] Open a second, local-only folder and check that no live action is possible there.
