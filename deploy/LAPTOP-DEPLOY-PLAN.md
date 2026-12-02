@@ -1,193 +1,154 @@
-# Plan: Claude runs the Aqarat website from the laptop (local folder + live server over FTP)
+# Plan: **Aqarat Studio**, an AI IDE for websites + FTP server management (on the laptop, with XAMPP)
 
-No GitHub. Everything happens on the laptop. **Claude Code** works in the website folder, tests on XAMPP, and uses a small FTP tool to read, edit and update the **live server** directly.
+One app on the laptop that puts everything for running the website in one window:
 
-Open Claude Code **in the website folder** on the laptop and say:
+- the **local website folder** (XAMPP),
+- the **live server** over FTP,
+- an **editor**, a **live preview** and **deploy**,
+- **Claude** working on all of it.
 
-> Read `deploy/LAPTOP-DEPLOY-PLAN.md` and build it, step by step, with tests.
+No GitHub.
+
+To build it, open Claude Code **in the website folder** on the laptop and say:
+
+> Read `deploy/LAPTOP-DEPLOY-PLAN.md` and build Aqarat Studio phase by phase. Test each phase before starting the next.
 
 ---
 
 ## 0. What is already on the laptop
 
-| Installed | Used for |
+| Installed | Role in Aqarat Studio |
 |---|---|
-| **XAMPP** (Apache + PHP) | Running the site locally at `http://localhost/aqarat` and checking PHP syntax (`php -l`) |
-| **Python 3** | The FTP tool `tools/deploy/deploy.py`, standard library only |
-| **Node.js** | Optional: a small MCP server so Claude gets FTP as built-in tools (step 6), and the existing Playwright/axe checks |
-| **Claude Code** | Works in the website folder and runs everything |
+| **Node.js** | The whole app: a local server plus a browser UI. One language for the app, the FTP engine and Claude's tools. |
+| **XAMPP** | Runs the site locally (`http://localhost/aqarat`), provides `php -l` syntax checks (`C:\xampp\php\php.exe`), and the Apache and PHP error logs. |
+| **Python** | Not needed by the app. It stays available for helper scripts. |
+| **Claude Code** | The AI inside the IDE (section 4). It uses your existing Claude login, so no extra API bill. |
 
-The website folder is `C:\xampp\htdocs\aqarat` (or wherever XAMPP's `htdocs` is). Its local `data/` holds a **local** test database and is separate from the live one. Find PHP at `C:\xampp\php\php.exe` if `php` is not on the PATH.
+- Website folder: `C:\xampp\htdocs\aqarat`. Its `data/` holds a **local** test database, separate from the live one.
+- App folder: `C:\aqarat-studio` (its own folder, **not** inside `htdocs`, so Apache never serves it).
 
-## 1. Getting the code into the folder (one time)
+## 1. The window
 
-Pick one:
+```
+┌───────────────┬──────────────────────────────────────┬───────────────────────────┐
+│ LOCAL         │  Editor (tabs)                       │  Claude                   │
+│ htdocs/aqarat │  - local file  ● or  live file ☁     │  (Claude Code session     │
+│  ├ app/       │  - side-by-side diff local ↔ live    │   in this website folder, │
+│  ├ assets/    │                                      │   with FTP tools)         │
+│  └ …          ├──────────────────────────────────────┤                           │
+│ LIVE (FTP) ☁  │  Preview: http://localhost/aqarat    │                           │
+│ /htdocs/aqarat│  [phone] [tablet] [desktop] [reload] │                           │
+│  ├ app/       │                                      │                           │
+│  ├ data/ 🔒   ├──────────────────────────────────────┤                           │
+│  └ uploads/ 🔒│  Deploy · Backups · XAMPP · Logs      │                           │
+└───────────────┴──────────────────────────────────────┴───────────────────────────┘
+```
 
-- **a) From the live server:** build the tool first (section 3), then run `deploy.py pull`. It downloads the site's code (not `data/`, not `uploads/`) into the folder. Some images were never uploaded (`assets/img/hero-wash.webp`, `hero-wash-dark.webp`, several `assets/img/splash/*.png`). Get them from the last copy you have, or ask Claude to regenerate them: `php bin/paint-hero.php` makes the hero paintings and `php bin/make-icons.php` the icons and splash screens.
-- **b) From the last GitHub download** (a ZIP of the `aqarat` repository), unzipped into the folder. This copy is complete.
-
-Then run `git init` and make a first commit in the folder. Git here is **only local history** (undo any change, see what changed), with no remote and no GitHub. The tool uses it to show what changed since the last deploy.
+| Panel | What it does |
+|---|---|
+| **Local files** | A tree of the website folder. Open, create, rename and delete (to the Recycle Bin). It shows which files differ from the live server (●). |
+| **Live files (FTP)** | A tree of `/htdocs/aqarat` on the server, with size and date. Open, download, upload, rename, delete. `data/` and `uploads/` show a lock 🔒: **view and download only**. |
+| **Editor** | Monaco (the editor inside VS Code). Opening a live file loads it from FTP, and **Save** sends it back through the safe upload (section 3). Has a side-by-side **diff, local vs live**, for any file. |
+| **Preview** | An iframe of `http://localhost/aqarat` with phone, tablet and desktop sizes. It reloads by itself when a local file is saved. The **live** site opens in a normal browser tab, because the host blocks non-browser requests. |
+| **Deploy** | **Status:** what changed. **Deploy:** upload the changes, with a per-file progress bar and retries. **Verify:** compare the server with the local copy. |
+| **Backups** | Every live change, listed by time. **Roll back** one file or a whole deploy. **Download the live database** (read only). |
+| **XAMPP** | Apache running or stopped, plus start and stop buttons (`C:\xampp\apache_start.bat` / `apache_stop.bat`). Shows the PHP version, and a live tail of `C:\xampp\apache\logs\error.log` and `C:\xampp\php\logs\php_error_log`. |
+| **Claude** | A terminal running Claude Code in the website folder (section 4). Claude can do everything the buttons can, through the same safe engine. |
 
 ## 2. Facts about the live server (no secrets in this file)
 
 | | |
 |---|---|
-| FTP host | `ftpupload.net`, port `21` (try explicit TLS first, fall back to plain FTP if refused) |
+| FTP host | `ftpupload.net`, port `21`. Try explicit TLS (FTPS) first and fall back to plain FTP if it's refused, remembering which worked. |
 | FTP user | `if0_42415778` |
-| Site folder on the server | `/htdocs/aqarat` → https://ramyar-salah.freedev.app/aqarat/ |
-| **Never write to or delete** | `data/` (live SQLite database, `config.local.php`, VAPID keys, backups) and `uploads/` (listing photos and logos). **Read-only download is fine** (backups). Never overwrite the live `.sqlite` over FTP: the site writes to it while running and a copy would corrupt it or lose data. |
-| Don't upload | `.git/`, `.github/`, `tests/`, `tools/`, `*.md`, `.gitignore`, `data/`, `uploads/` |
-| Host quirk | `553 Can't open that file: Permission denied` on some files, seen right after a file was **deleted and re-created**. Write over files in place (no DELETE before upload), one connection, retry with pauses. |
-| Anti-bot wall | The host blocks non-browser HTTP requests. Check the live site **in a browser**, not with curl or scripts. |
-| After an upload | Nothing to run: the database updates itself (migrations) on the first page visit. |
+| Site folder | `/htdocs/aqarat` → https://ramyar-salah.freedev.app/aqarat/ |
+| **Locked (never write or delete)** | `data/`: live SQLite database, `config.local.php`, VAPID keys, backups. `uploads/`: listing photos and logos. Download for backup only. **Never upload a `.sqlite` over the live one:** the site writes to it while running, and it would corrupt or lose data. |
+| Never uploaded | `.git/`, `.github/`, `tests/`, `*.md`, `.gitignore`, `node_modules/`, `data/`, `uploads/` |
+| Host quirk | `553 Can't open that file: Permission denied` on some files, seen after a file was **deleted and re-created**. Write over files in place (**no DELETE before upload**), use one connection, and retry with pauses. |
+| Anti-bot wall | The host blocks non-browser HTTP requests. Check the live site in a real browser tab. |
+| After a deploy | Nothing to run: the database updates itself (migrations) on the first page visit. |
 
-**The password is not in this file and must never be in any file in the folder.** Change it in the hosting panel first, because it was shown in a chat. Store the new one with `deploy.py login` (section 4).
+## 3. The safe engine (`studio/core/`): every FTP action goes through it
 
-## 3. The FTP tool: `tools/deploy/deploy.py`
+The buttons, the editor and Claude's tools all call this one module. The rules live in one place:
 
-Python 3, standard library only (`ftplib`, `hashlib`, `json`, `getpass`, `argparse`, `subprocess`). `keyring` (`pip install keyring`) is optional, for the Windows password store. It works the same on Windows, macOS and Linux.
-
-### Commands: the whole server, under control
-
-**Look (read only, always safe)**
-
-| Command | What it does |
-|---|---|
-| `deploy.py login` | Asks for the password (hidden) and saves it in Windows Credential Manager (through `keyring`). Tests the login and lists `/htdocs/aqarat`. |
-| `deploy.py ls [PATH] [-r]` | Lists a server folder, recursively with `-r`, with sizes and dates. |
-| `deploy.py cat PATH` | Prints a server text file (`.php`, `.css`, `.js`, `.htaccess`, logs). |
-| `deploy.py get PATH [LOCAL]` | Downloads one server file. |
-| `deploy.py diff [PATH]` | Shows the differences between local files and server files, as a unified diff for text and size or hash for binaries. With no PATH, lists every file that differs. |
-| `deploy.py status` | **Dry run of a deploy:** files that would be uploaded, and server files that no longer exist locally (only listed). |
-| `deploy.py verify` | Compares the size of every deployable file on the server with the local one. |
-| `deploy.py backup-db` | Downloads `data/*.sqlite`, `data/config.local.php` and `data/vapid-*.json` into `~/.aqarat-deploy/db-backups/<time>/`. |
-| `deploy.py pull [PATH]` | Downloads server code into the local folder (skips `data/` and `uploads/`). Asks first if it would overwrite local changes. |
-
-**Change the live server (each one saves a backup first)**
-
-| Command | What it does |
-|---|---|
-| `deploy.py deploy` | The normal update. PHP syntax check → upload only new or changed files → verify. |
-| `deploy.py put LOCAL_PATH` | Uploads one file or folder right now (a quick live fix). The same syntax check and backup apply. |
-| `deploy.py edit PATH` | **Live edit loop for Claude:** downloads the server file to `~/.aqarat-deploy/edit/PATH`, prints the local path, then waits. Claude edits that file, and `deploy.py edit PATH --upload` checks it (`php -l` for `.php`), backs up the server copy and uploads it. Copy the change back into the website folder too, so local and live stay the same, and say so in the output. |
-| `deploy.py rm PATH` | Deletes a server file or empty folder. Downloads it to the backup folder first. **Refuses anything inside `data/` or `uploads/`, and the site root itself.** |
-| `deploy.py mkdir PATH` / `deploy.py mv OLD NEW` | Creates a folder, or renames or moves on the server (backup first; never inside `data/` or `uploads/`). |
-| `deploy.py rollback [TIME]` | Puts back every file saved before the last (or a chosen) change, and removes files that change had newly added. |
-
-Options: `--dir` (default `/htdocs/aqarat`), `--host`, `--user`, `--yes` (no confirmation), `--force`.
-
-### Rules built into the tool (and tested)
-
-1. **Protected paths are enforced in one function, `assert_writable(path)`.** Every write, upload, delete or rename goes through it, and it raises for `data/…`, `uploads/…`, `..`, or anything outside `/htdocs/aqarat`. A bug elsewhere must not be able to touch the database or photos.
-2. **Backup before every change.** Before overwriting, deleting or moving, the current server file is downloaded to `~/.aqarat-deploy/backups/<time>/`. Keep the last 20 changes, so `rollback` always has something to restore.
-3. **Only what changed.**
-   - A local manifest `~/.aqarat-deploy/manifest.json` maps each path to its sha256 and size as last uploaded.
-   - Upload a file if its hash differs or the server size differs.
-   - The first deploy uploads everything once.
-4. **Upload safely.**
-   - One connection, binary, passive mode.
-   - `STOR` straight onto the final name. **Never `DELE` before uploading.**
-   - Create missing folders with `MKD`, ignoring "exists".
+1. **Locked paths.** One function, `assertWritable(path)`, guards every upload, delete, rename and mkdir. It throws for `data/…`, `uploads/…`, `..` tricks, or anything outside `/htdocs/aqarat`. Unit-tested.
+2. **Backup first.** Before any overwrite, delete or rename on the server, the current file is downloaded to `%USERPROFILE%\.aqarat-studio\backups\<time>\…`. The last 50 changes are kept.
+3. **PHP check.** Before uploading `.php`, run `php -l` with XAMPP's PHP. On a syntax error, **nothing** is uploaded and the error shows in the editor. A broken PHP file on the live server takes the site down.
+4. **Upload in place.** Use npm `basic-ftp` (supports FTPS), one connection at a time, upload straight onto the final name, and never DELETE first. Create missing folders, ignoring "already exists".
 5. **Retries.**
-   - Each file gets 5 tries, waiting 2, 5, 10, 20 and 30 seconds.
-   - Reconnect when the connection drops.
-   - At the end, run one more pass for files still failing.
-   - If any still fail, name them and exit with code 1.
-6. **PHP check before upload.**
-   - Run `php -l` on every `.php` being uploaded, using `php` on the PATH or `C:\xampp\php\php.exe`.
-   - Any syntax error means **nothing is uploaded**. A broken PHP file on the live server takes the whole site down.
-7. **Confirmation.** `deploy`, `put`, `rm`, `mv` and `rollback` show what they will do and ask `[y/N]`, unless `--yes`.
-8. **Log everything** (not the password) to `~/.aqarat-deploy/logs/<time>.log`: command, files, results.
-9. **The password never appears** in output, logs or error messages. A wrong password says "FTP login refused: run `deploy.py login`" and **never retries the login in a loop**, because the host may lock the account.
+   - Each file gets up to 5 tries, waiting 2, 5, 10, 20 and 30 seconds, and reconnects if the connection dropped.
+   - One more pass at the end for files still failing.
+   - Failures are named clearly, and everything else stays uploaded.
+6. **Only what changed.** A manifest (`.aqarat-studio\manifest.json`, path → sha256 + size) decides what Deploy sends. Verify compares server sizes.
+7. **Confirm destructive actions** (delete, rename, rollback, deploy over 20 files) in the UI. Claude asks you through its own permission prompt (section 4).
+8. **Activity log** of every live action (who: you or Claude; what; result) in `.aqarat-studio\logs\`, shown in the Backups panel.
+9. **The FTP password:**
+   - It is saved **encrypted with Windows DPAPI**, which only your Windows account can decrypt, through PowerShell `ConvertTo-SecureString` / `ConvertFrom-SecureString`. No extra package is needed.
+   - It is never sent to the browser, never written in plain text, and never logged.
+   - A wrong password shows "FTP login refused: update the password in Settings" and does **not** retry in a loop, because the host may lock the account.
 
-### TLS
+## 4. Claude inside the IDE
 
-- Try `ftplib.FTP_TLS` with `prot_p()`.
-- If `AUTH TLS` is refused, use plain `ftplib.FTP` with a one-line warning.
-- Remember the result in the manifest.
+**Recommended: Claude Code in the IDE's terminal panel, with FTP tools through MCP.**
 
-## 4. Password: Claude has control, the password stays safe
+- **Terminal:** the Claude panel is a real terminal (`xterm.js` in the browser + `node-pty` on the server) that runs `claude` in `C:\xampp\htdocs\aqarat`. It uses your Claude login (no API key, no extra bill) and every Claude Code feature: reading and editing the local files, running `php -l`, the tests and Playwright.
+- **FTP tools:** `studio/mcp/server.mjs` is an **MCP server** that exposes the safe engine to Claude as tools:
+  - `live_ls`, `live_read`, `live_diff`, `live_status`, `live_verify`;
+  - `live_write` (the safe upload of one file), `live_deploy`, `live_delete`, `live_rename`, `live_rollback`;
+  - `live_backup_db`, `xampp_status`, `xampp_error_log`.
 
-- `deploy.py login` puts it in **Windows Credential Manager** (through `keyring`). From then on Claude runs any command without ever seeing or typing the password, and it is not in any file, the chat or the logs.
-- No `keyring`: use the `AQARAT_FTP_PASSWORD` environment variable, or a hidden prompt.
-- When the password changes in the hosting panel, run `deploy.py login` again.
+  It is registered for the website folder in `.mcp.json`:
+  `{"mcpServers": {"aqarat-live": {"command": "node", "args": ["C:/aqarat-studio/studio/mcp/server.mjs"]}}}`
+- **Permissions** in `.claude/settings.json` in the website folder:
+  - **allowed without asking:** the read-only tools (`live_ls`, `live_read`, `live_diff`, `live_status`, `live_verify`, `live_backup_db`, `xampp_*`), `live_write` and `live_deploy`;
+  - **ask you first:** `live_delete`, `live_rename`, `live_rollback`.
+- **One engine for buttons and AI:** the IDE window and Claude share the engine. When Claude changes a live file, the IDE refreshes that tree and logs it as "Claude".
+- **`CLAUDE.md`** in the website folder tells Claude how to work:
+  1. Work locally and check at `http://localhost/aqarat`.
+  2. Then `live_deploy`, or `live_write` for a one-file live fix.
+  3. Copy any live fix back into the local folder so the two stay the same.
+  4. Run `live_backup_db` before risky changes.
+  5. Ask the user to check the live site in a browser.
+- **Phone:** with **Remote Control** on in the Claude desktop app (Settings → Claude Code → Remote Control), a Claude session on the phone can work in the same folder with the same tools while the laptop is on.
 
-## 5. How Claude works (write this into `CLAUDE.md` in the website folder)
+**Alternative, only if you want a built-in chat panel instead of a terminal:** the **Claude Agent SDK** (TypeScript, `@anthropic-ai/claude-agent-sdk`) gives Claude Code's agent loop as a library. The same FTP tools plug in as an MCP server, and its permission hooks map to the rules above.
+- It needs an **Anthropic API key** (console.anthropic.com), billed per use.
+- Model: `claude-opus-5-5`.
+- Follow the official docs (code.claude.com/docs/en/agent-sdk) for the exact API; don't guess it.
 
-```
-## Publishing and live changes
-- Work in this folder. Test locally at http://localhost/aqarat (XAMPP) before anything goes live.
-- Normal update: `python tools/deploy/deploy.py status`, then `python tools/deploy/deploy.py deploy --yes`.
-- Quick live fix of one file: `python tools/deploy/deploy.py edit PATH`, edit, then
-  `python tools/deploy/deploy.py edit PATH --upload` (copy the change into this folder too).
-- Look at the server: `ls`, `cat`, `diff`, `verify`. Before risky changes: `backup-db`.
-- Undo the last live change: `python tools/deploy/deploy.py rollback`.
-- Never write to data/ or uploads/ on the server (the tool refuses anyway).
-- After a change, ask the user to open https://ramyar-salah.freedev.app/aqarat/ in a browser
-  (the host blocks scripts).
-- Commit each change to local git so there is history.
-```
+## 5. Build phases (test each before the next)
 
-**Permissions:** add `.claude/settings.json` in the folder so Claude doesn't ask every time:
+| Phase | Build | Done when |
+|---|---|---|
+| **1. Skeleton** | `C:\aqarat-studio`, a Node server (Fastify or Express) on **127.0.0.1 only**, a random access token in the URL, `npm start` opens the browser. | It opens at `http://127.0.0.1:4545/?t=…`, and another device on the Wi-Fi can't reach it. |
+| **2. Safe engine** | `studio/core` (section 3) + DPAPI password storage + a Settings page. | **Engine tests pass** (section 6). |
+| **3. Local side** | Local tree, Monaco editor, save, preview iframe with auto-reload, XAMPP panel and log tail. | Edit a local file → the preview updates. A PHP error shows in the log panel. |
+| **4. Live side** | Live tree, open/save a live file, diff local ↔ live, locked folders. | Open and save a live file with a backup made. Delete inside `uploads/` is refused. |
+| **5. Deploy + Backups** | Status, Deploy with progress and retries, Verify, Backups list, Rollback, download the live DB. | Deploy the real site, and Verify reports 0 differences, including `assets/img/hero-wash.webp`, `hero-wash-dark.webp` and the splash screens. |
+| **6. Claude** | Terminal panel running `claude`, the MCP server, `.mcp.json`, `.claude/settings.json`, `CLAUDE.md`. | Claude lists the live folder, makes a one-file live fix, it shows in the activity log as "Claude", and rolls it back after asking you. |
+| **7. Polish** | Kurdish/English UI labels, dark mode, keyboard shortcuts (Ctrl+S save, Ctrl+Shift+D deploy), a desktop shortcut to start it. | You use it for a day without opening any other FTP program. |
 
-```json
-{
-  "permissions": {
-    "allow": [
-      "Bash(python tools/deploy/deploy.py ls*)",
-      "Bash(python tools/deploy/deploy.py cat*)",
-      "Bash(python tools/deploy/deploy.py diff*)",
-      "Bash(python tools/deploy/deploy.py status*)",
-      "Bash(python tools/deploy/deploy.py verify*)",
-      "Bash(python tools/deploy/deploy.py backup-db*)",
-      "Bash(python tools/deploy/deploy.py get*)",
-      "Bash(python tools/deploy/deploy.py edit*)",
-      "Bash(python tools/deploy/deploy.py deploy*)",
-      "Bash(python tools/deploy/deploy.py put*)"
-    ]
-  }
-}
-```
+## 6. Tests (the engine must pass before it ever touches the real server)
 
-`rm`, `mv` and `rollback` are left out on purpose, so Claude asks you before deleting or undoing on the live site.
+`npm test` starts a **local FTP server** in a temp folder (e.g. npm `ftp-srv`, test-only) that looks like the live one: old code + `data/db.sqlite` + `uploads/photo.webp`. It logs every FTP command. The tests check:
 
-## 6. Optional: FTP as Claude's own tools (MCP, Node.js)
+1. A first deploy uploads every deployable file byte for byte. `tests/`, `*.md`, `.git/` and `node_modules/` are not sent.
+2. **`data/` and `uploads/` are byte-for-byte untouched** after deploy, write, delete, rename and rollback, and `assertWritable('data/x')` and `assertWritable('uploads/x')` throw.
+3. No changes → 0 uploads. One changed file → exactly 1.
+4. **No DELETE is sent before an upload.**
+5. 25% of uploads refused at random (553): every file still arrives.
+6. One file always refused: it is named in the result, and everything else is uploaded.
+7. A PHP syntax error: nothing is uploaded, and the error is returned.
+8. Live edit → save keeps a backup, and rollback restores the exact old bytes.
+9. A wrong password gives a clear error, with no retry loop and the password nowhere in output or logs.
+10. Read-only actions (`ls`, `read`, `diff`, `status`, `verify`) send no write commands.
+11. The MCP server lists its tools, and a `live_delete` on `uploads/…` returns an error, not a deletion.
 
-So Claude sees FTP as built-in tools instead of shell commands:
+## 7. Before first real use
 
-- Make `tools/deploy/mcp-server.mjs` with `@modelcontextprotocol/sdk`. **Each tool calls `deploy.py` underneath**, so the safety rules live in one place:
-  - `ftp_ls`, `ftp_cat`, `ftp_diff`, `ftp_status`, `ftp_verify`, `ftp_deploy`, `ftp_put`, `ftp_edit_upload`, `ftp_backup_db`, `ftp_rollback`.
-- Register it for this folder in `.mcp.json` (`{"mcpServers": {"aqarat-ftp": {"command": "node", "args": ["tools/deploy/mcp-server.mjs"]}}}`).
-- Only do this after the CLI and its tests work.
-
-## 7. Optional: control from the phone
-
-Turn on **Remote Control** in the Claude desktop app on the laptop (Settings → Claude Code → Remote Control) and share the website folder. A Claude session on the phone can then work in that folder and run the same commands on the laptop. It only works while the laptop is on and online.
-
-## 8. Tests (must pass before first real use)
-
-`tools/deploy/test_deploy.py` (run with `python -m pytest tools/deploy` or `python tools/deploy/test_deploy.py`) starts a local FTP server with `pyftpdlib` (`pip install pyftpdlib`, test only). Its temp folder looks like the live one: old code plus `data/db.sqlite` and `uploads/photo.webp`. It checks:
-
-1. A first `deploy` uploads every deployable file, byte for byte; `tests/`, `tools/`, `*.md` and `.git/` are not uploaded.
-2. **`data/` and `uploads/` are byte-for-byte untouched** after deploy, put, rm, mv and rollback. `assert_writable('data/x')` and `assert_writable('uploads/x')` raise.
-3. No changes → `deploy` uploads **0** files; one changed file → exactly **1**.
-4. **No `DELE` is sent during uploads.** The test server logs commands.
-5. 25% of `STOR`s refused at random (553): all files still arrive.
-6. One file always refused: exit code 1, the file is named, everything else is uploaded.
-7. A PHP file with a syntax error: **nothing** is uploaded and the error is shown.
-8. The `edit` loop: download → change → `--upload` puts it live, keeps a backup, and `rollback` restores the old bytes.
-9. `rm` keeps a backup, `rollback` brings the file back, and `rm data/…` refuses.
-10. `pull` never downloads `data/` or `uploads/`.
-11. A wrong password gives a clear message, with no retry loop and the password nowhere in output or logs.
-12. `status`, `ls`, `cat`, `diff` and `verify` send no write commands (`STOR`, `DELE`, `RNFR`, `MKD`).
-
-## 9. Done when
-
-- [ ] The FTP password has been changed in the hosting panel and stored with `deploy.py login`.
-- [ ] All tests in section 8 pass.
-- [ ] The site runs locally on XAMPP at `http://localhost/aqarat`.
-- [ ] `deploy.py backup-db` has saved a copy of the live database.
-- [ ] `deploy.py status`, then `deploy.py deploy`, ran against the real server, and `verify` reports 0 differences, including the hero paintings and splash screens that were missing.
-- [ ] The live site opens in a browser, and *Admin → Overview → Add example listings* works.
-- [ ] `CLAUDE.md` and `.claude/settings.json` are in place, and Claude can do a live one-file edit and roll it back.
-- [ ] Optional: the MCP tools (section 6) and Remote Control (section 7).
+- [ ] Change the FTP password in the hosting panel (it was shown in a chat), then enter the new one in Studio's Settings.
+- [ ] All tests pass.
+- [ ] **Download a copy of the live database** (Backups → Download live database).
+- [ ] Status → Deploy → Verify against the real server.
+- [ ] Open the live site in a browser, then *Admin → Overview → Add example listings*.
