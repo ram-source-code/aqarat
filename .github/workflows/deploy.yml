@@ -1,0 +1,63 @@
+# Uploads the website to the hosting over FTP whenever main changes (merging a PR), or by hand from the Actions tab.
+#
+# One-time setup — GitHub → this repository → Settings → Secrets and variables → Actions → New repository secret:
+#   FTP_PASSWORD   the FTP password from the hosting panel
+# Optional (Variables tab), only if they ever change:
+#   FTP_HOST (default ftpupload.net), FTP_USER (default if0_42415778), FTP_DIR (default /htdocs/aqarat)
+#
+# Never touched on the server: data/ (database, settings, push keys, backups) and uploads/ (listing photos).
+# Nothing on the server is deleted; files are only added or replaced. The database updates itself on the next visit.
+name: Deploy to hosting
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check PHP syntax before uploading
+        run: |
+          find . -name '*.php' -not -path './tests/*' -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - name: Upload over FTP
+        env:
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_HOST: ${{ vars.FTP_HOST || 'ftpupload.net' }}
+          FTP_USER: ${{ vars.FTP_USER || 'if0_42415778' }}
+          FTP_DIR: ${{ vars.FTP_DIR || '/htdocs/aqarat' }}
+        run: |
+          if [ -z "$FTP_PASSWORD" ]; then
+            echo "::error::Add the FTP_PASSWORD secret first (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp > /dev/null
+          # Password through the environment (never on the command line or in the log).
+          export LFTP_PASSWORD="$FTP_PASSWORD"
+          lftp --env-password -u "$FTP_USER" "$FTP_HOST" <<LFTP
+          set net:max-retries 3
+          set net:timeout 30
+          set ftp:passive-mode true
+          set ftp:ssl-allow true
+          set ssl:verify-certificate false
+          mkdir -p -f $FTP_DIR
+          mirror --reverse --verbose --parallel=3 --no-perms \
+            --exclude-glob .git/ --exclude-glob .github/ --exclude-glob tests/ \
+            --exclude-glob data/ --exclude-glob uploads/ \
+            --exclude-glob .gitignore --exclude-glob '*.md' \
+            ./ $FTP_DIR
+          bye
+          LFTP
+          echo "Uploaded to $FTP_HOST:$FTP_DIR"
