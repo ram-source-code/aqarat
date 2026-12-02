@@ -19,6 +19,9 @@ function admin_home(): void
     $pending = db()->query(PROPERTY_SELECT . " WHERE p.status='pending' AND NOT " . WAITING_OFFICE_SQL . " ORDER BY p.created_at ASC LIMIT 10")->fetchAll();
     $journal = db()->query('PRAGMA journal_mode')->fetchColumn();
     $log = db()->query('SELECT l.*, u.name FROM admin_log l LEFT JOIN users u ON u.id = l.user_id ORDER BY l.id DESC LIMIT 30')->fetchAll();
+    require_once dirname(__DIR__) . '/demo.php';
+    $examples = example_listing_count();
+    $realListings = (int) db()->query("SELECT COUNT(*) FROM properties WHERE status = 'published' AND user_id NOT IN (SELECT user_id FROM offices WHERE is_example = 1)")->fetchColumn();
 
     render('admin/index', [
         'pageTitle' => t('admin') . ' — ' . app_name(),
@@ -27,6 +30,8 @@ function admin_home(): void
         'pending'   => $pending,
         'journal'   => $journal,
         'log'       => $log,
+        'examples'  => $examples,
+        'realListings' => $realListings,
         'active'    => 'admin',
     ]);
 }
@@ -654,4 +659,40 @@ function admin_backup(): void
     readfile($tmp);
     @unlink($tmp);
     exit;
+}
+
+/** Fill an empty site with marked example listings (real places, today's prices) so the first offices see a living site. */
+function admin_examples_add(): void
+{
+    $admin = require_admin();
+    require_once dirname(__DIR__) . '/demo.php';
+    if (example_listing_count() < EXAMPLE_LISTINGS_TOTAL) {
+        @set_time_limit(300);                 // the example photos are painted on the server: about a second each
+        if (!defined('AQARAT_SEEDING')) {
+            define('AQARAT_SEEDING', true);   // the painted photos are trusted temp files, not uploads
+        }
+        try {
+            // Small batches until ~18 s have passed: a host that stops requests at 30 s never cuts one off half-done.
+            $start = microtime(true);
+            do {
+                $left = seed_demo_data((int) $admin['id'], true, 4);
+            } while ($left > 0 && microtime(true) - $start < 18);
+            admin_log('examples.add', (string) example_listing_count());
+            flash('success', t('examples_added', ['n' => example_listing_count()]) . ($left > 0 ? ' ' . t('examples_more', ['n' => $left]) : ''));
+        } catch (Throwable $e) {
+            error_log('aqarat examples: ' . $e->getMessage());
+            flash('error', t('demo_failed'));
+        }
+    }
+    redirect(url('admin') . '#examples-h');
+}
+
+function admin_examples_remove(): void
+{
+    require_admin();
+    require_once dirname(__DIR__) . '/demo.php';
+    $n = remove_example_data();
+    admin_log('examples.remove', (string) $n);
+    flash('success', t('examples_removed', ['n' => $n]));
+    redirect(url('admin') . '#examples-h');
 }

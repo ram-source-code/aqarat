@@ -1388,3 +1388,10 @@ dialog:modal { overscroll-behavior: contain; }
 .acting-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-block: 8px; }
 .acting-inner p { margin: 0; font-weight: 600; }
 .waiting-line { margin-block: 6px; }
+
+/* Example listings / offices (fill an empty site; marked everywhere, no contact) */
+.badge-example { background: var(--ink, #2b2b2b); color: var(--paper, #fff); }
+.example-note { margin-block: 12px 0; padding: 10px 12px; border-radius: 10px; border-inline-start: 4px solid var(--accent, #b0522c);
+    background: color-mix(in srgb, var(--accent, #b0522c) 9%, transparent); font-size: .92rem; line-height: 1.6; }
+.examples-panel { margin-block-end: 16px; }
+.examples-panel form { margin-block-start: 8px; }

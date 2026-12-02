@@ -498,6 +498,8 @@ function migrations(): array
                 }
             }
         },
+        // v12 — example offices (and their listings) that fill an empty site, marked "Example" and removable in one tap
+        'ALTER TABLE offices ADD COLUMN is_example INTEGER NOT NULL DEFAULT 0;',
     ];
 }
 

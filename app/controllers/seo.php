@@ -103,10 +103,11 @@ function sitemap_xml(): void
             OR c.id IN (SELECT t.parent_id FROM cities t JOIN properties p ON p.city_id = t.id AND p.status = 'published')") as $c) {
         $urls[] = [$o . url('city/' . $c['slug']), null];
     }
-    foreach (db()->query("SELECT o.id FROM offices o JOIN users u ON u.id = o.user_id AND u.status = 'active' WHERE o.activated_at IS NOT NULL") as $r) {
+    foreach (db()->query("SELECT o.id FROM offices o JOIN users u ON u.id = o.user_id AND u.status = 'active' WHERE o.activated_at IS NOT NULL AND o.is_example = 0") as $r) {
         $urls[] = [$o . url('office/' . $r['id']), null];
     }
-    foreach (db()->query("SELECT id, title, updated_at FROM properties WHERE status = 'published' ORDER BY id DESC LIMIT 45000") as $p) {
+    foreach (db()->query("SELECT id, title, updated_at FROM properties WHERE status = 'published'
+            AND user_id NOT IN (SELECT user_id FROM offices WHERE is_example = 1) ORDER BY id DESC LIMIT 45000") as $p) {
         $urls[] = [property_url($p, true), substr($p['updated_at'], 0, 10)];
     }
     echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";

@@ -49,6 +49,7 @@ const PROPERTY_SELECT = "
            u.name AS owner_name, u.phone AS owner_phone, u.role AS owner_role,
            o.id AS office_id, o.name AS office_name, o.slug AS office_slug, o.logo AS office_logo,
            o.is_verified AS office_verified, o.phone AS office_phone, o.whatsapp AS office_whatsapp,
+           COALESCE(o.is_example, 0) AS office_example,
            (SELECT thumb FROM property_images i WHERE i.property_id = p.id ORDER BY sort_order, id LIMIT 1) AS cover_thumb,
            (SELECT color FROM property_images i WHERE i.property_id = p.id ORDER BY sort_order, id LIMIT 1) AS cover_color,
            (SELECT COUNT(*) FROM property_images i WHERE i.property_id = p.id) AS image_count,

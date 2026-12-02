@@ -86,6 +86,8 @@ function routes(): array
         ['GET',  '/dashboard/export',                   'dash_export'],
         ['POST', '/dashboard/delete-account',           'dash_delete_account'],
         ['POST', '/admin/backup',                       'admin_backup'],
+        ['POST', '/admin/examples',                     'admin_examples_add'],
+        ['POST', '/admin/examples/remove',              'admin_examples_remove'],
         ['POST', '/admin/backups/download',             'admin_backup_download'],
         ['GET',  '/privacy',                            'privacy_page'],
         ['GET',  '/terms',                              'terms_page'],
