@@ -1,5 +1,6 @@
 <?php /** @var array $o @var array $items @var array $pg @var array $filters */
-$phone = $o['phone'];
+$isExample = !empty($o['is_example']);
+$phone = $isExample ? '' : $o['phone'];
 $wa = $o['whatsapp'] ?: $o['phone'];
 ?>
 <section class="office-hero">
@@ -13,6 +14,7 @@ $wa = $o['whatsapp'] ?: $o['phone'];
         </div>
         <div class="office-hero-text">
             <p class="muted small"><?= e(t('office')) ?></p>
+            <?php if ($isExample): ?><p class="example-note"><strong><?= e(t('example_badge')) ?>.</strong> <?= e(t('example_office_note')) ?></p><?php endif; ?>
             <h1 class="page-title">
                 <?= e($o['name']) ?>
                 <?php if ($o['is_verified']): ?><svg class="verified verified-lg" aria-label="<?= e(t('verified')) ?>" role="img"><use href="#i-verified"></use></svg><?php endif; ?>

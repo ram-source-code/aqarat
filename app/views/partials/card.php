@@ -14,6 +14,7 @@ $headingTag = $headingTag ?? 'h3';
             <div class="card-media-empty"><?= render_partial('partials/art/empty') ?></div>
         <?php endif; ?>
         <div class="card-badges">
+            <?php if (!empty($p['office_example'])): ?><span class="badge badge-example"><?= e(t('example_badge')) ?></span><?php endif; ?>
             <span class="badge badge-<?= e($p['purpose']) ?>"><?= e(t('purpose_' . $p['purpose'])) ?></span>
             <?php if ($drop = price_drop($p)): ?><span class="badge badge-drop"><svg aria-hidden="true"><use href="#i-trend-down"></use></svg><?= e(t('price_dropped')) ?> <?= (int) $drop['pct'] ?>%</span><?php endif; ?>
             <?php if ($p['is_featured']): ?><span class="badge badge-featured"><svg aria-hidden="true"><use href="#i-star"></use></svg><?= e(t('featured')) ?></span><?php endif; ?>

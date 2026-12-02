@@ -13,6 +13,29 @@
             <div><dt><?= e(t('possible_duplicates')) ?></dt><dd><a href="<?= e(url('admin/reports') . '#dups') ?>"><?= (int) $stats['dups'] ?></a></dd></div>
         </dl>
 
+        <section class="panel examples-panel" aria-labelledby="examples-h">
+            <h2 id="examples-h" class="panel-title"><?= e(t('examples_title')) ?></h2>
+            <?php if ($examples > 0): ?>
+                <p><?= e(t('examples_on', ['n' => $examples, 'real' => $realListings])) ?></p>
+                <?php if ($examples < EXAMPLE_LISTINGS_TOTAL): ?>
+                    <form method="post" action="<?= e(url('admin/examples')) ?>">
+                        <?= csrf_field() ?>
+                        <button class="btn btn-primary btn-sm" type="submit"><?= e(t('examples_add_rest', ['n' => EXAMPLE_LISTINGS_TOTAL - $examples])) ?></button>
+                    </form>
+                <?php endif; ?>
+                <form method="post" action="<?= e(url('admin/examples/remove')) ?>" data-confirm="<?= e(t('examples_remove_confirm')) ?>">
+                    <?= csrf_field() ?>
+                    <button class="btn btn-outline btn-sm" type="submit"><?= e(t('examples_remove')) ?></button>
+                </form>
+            <?php else: ?>
+                <p><?= e(t('examples_off')) ?></p>
+                <form method="post" action="<?= e(url('admin/examples')) ?>" data-busy>
+                    <?= csrf_field() ?>
+                    <button class="btn btn-primary btn-sm" type="submit"><?= e(t('examples_add')) ?></button>
+                </form>
+            <?php endif; ?>
+        </section>
+
         <div class="grid-2 align-start">
             <section class="panel" aria-labelledby="pend-h">
                 <h2 id="pend-h" class="panel-title"><?= e(t('awaiting_review')) ?></h2>

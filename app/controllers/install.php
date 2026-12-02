@@ -153,7 +153,7 @@ function install_submit(): void
             define('AQARAT_SEEDING', true);
         }
         try {
-            seed_demo_data($id);
+            seed_demo_data($id, true, 8);       // a real site: flagged examples, removable in one tap; Admin adds the rest
         } catch (Throwable $e) {
             error_log('aqarat demo data: ' . $e->getMessage());
             flash('error', t('demo_failed'));

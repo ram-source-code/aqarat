@@ -241,6 +241,21 @@ domain root (crawlers only read robots.txt there). Set `AQARAT_APP_URL` so share
 - **Price drops.** Lowering a price shows a *Price dropped N%* badge and the old price for 30 days, and sends one
   push to people who saved the listing or whose saved search matches (not again for small cuts within 3 days).
 
+## Example listings (so a new site is never empty)
+*Admin → Overview → Example listings → Add example listings* adds 4 example offices and 23 listings in Erbil,
+Sulaymaniyah, Halabja, Duhok and Zakho. They use real communities and neighbourhoods (Dream City, Italian Village,
+Empire, Qaiwan City, Bakrajo, Kaziwa, German Village, Malta…) with sizes and asking prices taken from public
+listings in late 2026: sale in dollars (Dream City house $530k, Italian Village $255k, Qaiwan City $200k, Malta
+$185k), rent mostly in dinar (Ankawa flat 900,000, Sarchinar 750,000, Duhok 550,000 a month).
+- **Marked everywhere:** a “نموونە / Example” badge on cards and listing pages, and a note on the listing and office page.
+- **Nothing to call:** no phone, WhatsApp or enquiry form; the accounts have random passwords nobody knows and
+  `@example.invalid` emails. They are never “verified” and stay out of the sitemap.
+- **Batches:** each tap adds as many as fit in ~18 seconds (photos are painted on the server); if some are left,
+  the button says *Add the remaining N*.
+- **Remove all example listings** deletes the example offices, listings, photos and logos in one tap. Real offices
+  are never touched. The web installer's “Add demo data” option now adds the same flagged examples.
+- `bin/seed.php --demo` (local testing) still makes ordinary demo offices with the password `demo-password`.
+
 ## Places: main cities, towns, neighbourhoods
 **Type it the way you'd say it.** The keyword box understands property types, sale or rent, and places in
 Kurdish, Arabic and English, including common spellings (Hawler, Slemani, Dohuk, الفيلا, للإيجار), and turns them into

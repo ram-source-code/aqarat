@@ -8,6 +8,10 @@ $contactPhone = ($office['phone'] ?? '') ?: (string) ($p['owner_phone'] ?? '');
 $contactWa = ($office['whatsapp'] ?? '') ?: $contactPhone;
 $waText = t('wa_message', ['title' => $p['title'], 'id' => $p['id']]) . ' ' . absolute_base_url() . '/property/' . (int) $p['id'];
 $isLive = $p['status'] === 'published';
+$isExample = !empty($p['office_example']);
+if ($isExample) {
+    $contactPhone = '';        // an example has nobody to call or write to
+}
 ?>
 <div class="container property-page" data-recent-item data-view-beacon="<?= e(url('property/' . $p['id'] . '/view')) ?>"
      data-id="<?= (int) $p['id'] ?>" data-title="<?= e($p['title']) ?>" data-price="<?= e(price_label($p)) ?>"
@@ -79,6 +83,7 @@ $isLive = $p['status'] === 'published';
     <header class="property-head">
         <div>
             <div class="card-badges static">
+                <?php if ($isExample): ?><span class="badge badge-example"><?= e(t('example_badge')) ?></span><?php endif; ?>
                 <span class="badge badge-<?= e($p['purpose']) ?>"><?= e(t('purpose_' . $p['purpose'])) ?></span>
                 <span class="badge"><?= e(t('type_' . $p['type'])) ?></span>
                 <?php if ($p['deed']): ?><span class="badge badge-deed"><svg aria-hidden="true"><use href="#i-doc"></use></svg><?= e(t('deed_' . $p['deed'])) ?></span><?php endif; ?>
@@ -205,7 +210,11 @@ $isLive = $p['status'] === 'published';
                     </div>
                 <?php endif; ?>
 
-                <?php if ($isLive && !$canManage): ?>
+                <?php if ($isExample): ?>
+                    <p class="example-note"><strong><?= e(t('example_badge')) ?>.</strong> <?= e(t('example_listing_note')) ?></p>
+                <?php endif; ?>
+
+                <?php if ($isLive && !$canManage && !$isExample): ?>
                 <details class="inquiry-details"<?= errors() ? ' open' : '' ?>>
                     <summary class="btn btn-outline btn-block"><svg aria-hidden="true"><use href="#i-mail"></use></svg><?= e(t('send_inquiry')) ?></summary>
                     <form method="post" action="<?= e(url('property/' . $p['id'] . '/inquiry')) ?>" class="stack" novalidate data-validate>

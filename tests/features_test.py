@@ -373,5 +373,41 @@ ok(not form_html or ('data-cur-follow' in form_html and '<option value="USD" sel
 lbl = php("echo json_encode(search_label(compact_filters(search_filters(['purpose' => 'rent', 'max_price' => '1500000']))));")
 ok('1,500,000' in lbl and '$' not in lbl, f'a saved rent search reads in dinar ({lbl})')
 
+# ── Example listings fill an empty site: real places, today's prices, marked "Example", no phone, removable in one tap
+real_before = php("echo json_encode((int) db()->query(\"SELECT COUNT(*) FROM properties WHERE user_id NOT IN (SELECT user_id FROM offices WHERE is_example = 1)\")->fetchColumn());")
+ex = sess(); login(ex, 'admin@aqarat.local', ADMIN_PW)
+left = php("define('AQARAT_SEEDING', true); require_once 'app/demo.php'; echo json_encode([seed_demo_data(1, true, 5), example_listing_count()]);")
+ok(left == [18, 5], f'examples go in batches; what is there is never added twice ({left})')
+ok('Add the remaining 18' in ex.get(B + '/admin?lang=en').text, 'the admin page offers to add the rest')
+t0 = time.time()
+r = ex.post(B + '/admin/examples', data={'_csrf': tok(ex.get(B + '/admin').text)}, timeout=300)
+took = time.time() - t0
+n_ex = php("require_once 'app/demo.php'; echo json_encode(example_listing_count());")
+ok(n_ex >= 20 and 'Remove all example listings' in r.text, f'admin adds {n_ex} example listings in one tap ({took:.0f}s)')
+rows = php("echo json_encode(db()->query(\"SELECT p.id, p.purpose, p.currency, p.price, p.type FROM properties p JOIN offices o ON o.user_id = p.user_id AND o.is_example = 1\")->fetchAll());")
+sale = [x for x in rows if x['purpose'] == 'sale']
+ok(all(x['currency'] == 'USD' for x in sale), 'example sales are priced in dollars')
+ok(sum(1 for x in rows if x['purpose'] == 'rent' and x['currency'] == 'IQD') >= 6, 'example rents are mostly in dinar')
+ok(all(40000 <= x['price'] <= 800000 for x in sale), 'example sale prices sit in the real market range')
+eid = rows[0]['id']
+page = sess().get(B + f'/property/{eid}?lang=en').text
+ok('badge-example' in page or 'Example' in page, 'an example listing says "Example"')
+ok('tel:' not in page and 'wa.me' not in page and 'inquiry' not in page.split('id="contact"')[1].split('</aside>')[0], 'an example has no phone, WhatsApp or enquiry form')
+ok('badge-example' in sess().get(B + '/properties?lang=en').text, 'example cards are marked in search results')
+eo = php("echo json_encode(db()->query('SELECT id FROM offices WHERE is_example = 1 ORDER BY id LIMIT 1')->fetchColumn());")
+op = sess().get(B + f'/office/{eo}?lang=en').text
+ok('example-note' in op and 'tel:' not in op, 'the example office page explains itself and shows no number')
+ok(php("echo json_encode((int) db()->query('SELECT MAX(is_verified) FROM offices WHERE is_example = 1')->fetchColumn());") == 0 and 'verified-note' not in op,
+   'an example office never claims a visit in person')
+bad = sess(); r = login(bad, 'example-1@example.invalid', 'demo-password')
+ok('/dashboard' not in r.url, 'nobody can sign in to an example office')
+php("@unlink(glob(dirname((string) config('db_path')) . '/sitemap-*.xml')[0] ?? ''); echo 1;")
+sm = sess().get(B + '/sitemap.xml').text
+ok(f'/office/{eo}' not in sm and f'/property/{eid}' not in sm.replace(f'/property/{eid}0', ''), 'examples stay out of the sitemap')
+r = ex.post(B + '/admin/examples/remove', data={'_csrf': tok(ex.get(B + '/admin').text)})
+real_after = php("echo json_encode((int) db()->query('SELECT COUNT(*) FROM properties')->fetchColumn());")
+left = php("echo json_encode((int) db()->query('SELECT COUNT(*) FROM offices WHERE is_example = 1')->fetchColumn());")
+ok(left == 0 and real_after == real_before and 'Add example listings' in r.text, f'one tap removes every example, real listings untouched ({real_before} → {real_after})')
+
 print(f'\n{fails} failure(s)')
 sys.exit(1 if fails else 0)
