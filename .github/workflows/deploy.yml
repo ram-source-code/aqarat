@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Check PHP syntax before uploading
         run: |
@@ -46,18 +46,31 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp > /dev/null
           # Password through the environment (never on the command line or in the log).
           export LFTP_PASSWORD="$FTP_PASSWORD"
-          lftp --env-password -u "$FTP_USER" "$FTP_HOST" <<LFTP
+          # Free hosting sometimes refuses a file at random ("553 Permission denied"), more often with several
+          # uploads at once: send one file at a time, and go over it again (up to 5 passes). A later pass only
+          # sends what is missing or different, so it is quick.
+          for pass in 1 2 3 4 5; do
+            echo "── pass $pass"
+            if lftp --env-password -u "$FTP_USER" "$FTP_HOST" <<LFTP
           set net:max-retries 3
           set net:timeout 30
           set ftp:passive-mode true
           set ftp:ssl-allow true
           set ssl:verify-certificate false
+          set cmd:fail-exit true
           mkdir -p -f $FTP_DIR
-          mirror --reverse --verbose --parallel=3 --no-perms \
+          mirror --reverse --verbose --parallel=1 --no-perms \
             --exclude-glob .git/ --exclude-glob .github/ --exclude-glob tests/ \
             --exclude-glob data/ --exclude-glob uploads/ \
             --exclude-glob .gitignore --exclude-glob '*.md' \
             ./ $FTP_DIR
           bye
           LFTP
-          echo "Uploaded to $FTP_HOST:$FTP_DIR"
+            then
+              echo "Uploaded to $FTP_HOST:$FTP_DIR (pass $pass)"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Some files were still refused after 5 passes; see the 'Access failed' lines above. Run the workflow again."
+          exit 1
