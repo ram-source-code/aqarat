@@ -294,6 +294,14 @@ Files that don't change are kept on the phone, and updates are picked up exactly
 - **The service worker** keeps assets and up to 300 photos, and drops an older copy of a file when its new version
   arrives.
 
+## Updating the live site (automatic over FTP)
+Merging a PR into `main` uploads the site to the hosting by itself (`.github/workflows/deploy.yml`, runs on
+GitHub; also *Actions → Deploy to hosting → Run workflow*). One-time setup: *Settings → Secrets and variables →
+Actions → New repository secret* `FTP_PASSWORD`. Host, user and folder default to `ftpupload.net`, `if0_42415778`,
+`/htdocs/aqarat` (change them with the variables `FTP_HOST`, `FTP_USER`, `FTP_DIR`). It checks PHP syntax first,
+never touches `data/` (database, settings, backups) or `uploads/` (photos), and never deletes anything on the server.
+The database updates itself on the first visit after an upload.
+
 ## Testing, resetting and load-testing (one command each)
 ```bash
 APP_DIR=/path/to/aqarat PHP_AS=www-data RESET=yes tests/reset-demo.sh                       # fresh demo install (deletes its data)
